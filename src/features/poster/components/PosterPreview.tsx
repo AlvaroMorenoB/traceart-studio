@@ -9,6 +9,7 @@ import { ZoomControls } from './ZoomControls';
 interface Props {
   model: PosterModel;
   svgRef: RefObject<SVGSVGElement>;
+  className?: string;
 }
 
 /** Tamaño máximo del póster ajustado (px de alto). */
@@ -16,7 +17,7 @@ const MAX_FIT_HEIGHT = 960;
 const MIN_FIT_HEIGHT = 280;
 
 /** Zona derecha: el póster enmarcado sobre fondo cuadriculado, con zoom. */
-export function PosterPreview({ model, svgRef }: Props) {
+export function PosterPreview({ model, svgRef, className }: Props) {
   const { W, H } = model.layout;
   const scrollRef = useRef<HTMLDivElement>(null);
   const { width: vw, height: vh } = useElementSize(scrollRef);
@@ -32,12 +33,17 @@ export function PosterPreview({ model, svgRef }: Props) {
   const posterW = (posterH * W) / H;
 
   return (
-    // sticky (móvil) y relative (escritorio) sirven de referencia al contenedor absoluto de scroll.
-    <main className="sticky top-0 z-20 lg:relative lg:z-auto shrink-0 h-[85vh] lg:shrink lg:flex-1 lg:h-full overflow-hidden" style={{ background: '#0e1115' }}>
+    // sticky (móvil, fijo arriba mientras se editan los controles) y relative (escritorio)
+    // sirven de referencia al contenedor absoluto de scroll.
+    <main
+      className={cx(
+        'sticky top-0 z-20 shrink-0 h-[52svh] border-b border-white/10 lg:border-b-0 lg:relative lg:z-auto lg:shrink lg:flex-1 lg:h-full overflow-hidden',
+        className,
+      )} style={{ background: '#0e1115' }}>
       <div
         ref={scrollRef}
         className={cx(
-          'absolute inset-0 overflow-auto grid-bg',
+          'absolute inset-0 overflow-auto grid-bg touch-pan-x touch-pan-y',
           z.dragging ? 'cursor-grabbing select-none' : z.zoom > 1 && 'cursor-grab',
         )}
       >

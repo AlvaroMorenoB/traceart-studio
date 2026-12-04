@@ -10,7 +10,7 @@ interface Props {
   canZoomOut: boolean;
 }
 
-const btn = 'h-8 min-w-8 px-2 flex items-center justify-center rounded-md text-neutral-300 transition';
+const btn = 'h-7 min-w-7 px-1.5 sm:h-8 sm:min-w-8 sm:px-2 flex items-center justify-center rounded-md text-neutral-300 transition';
 
 /** Barra flotante de zoom de la vista previa. */
 export function ZoomControls({ zoom, onZoomIn, onZoomOut, onReset, canZoomIn, canZoomOut }: Props) {
@@ -18,7 +18,7 @@ export function ZoomControls({ zoom, onZoomIn, onZoomOut, onReset, canZoomIn, ca
     <div
       role="toolbar"
       aria-label="Zoom de la vista previa"
-      className="absolute bottom-4 right-4 z-30 flex items-center gap-0.5 rounded-lg border border-white/10 bg-neutral-900/90 p-1 shadow-xl backdrop-blur"
+      className="absolute bottom-2 right-2 sm:bottom-4 sm:right-4 z-30 flex items-center gap-0.5 rounded-lg border border-white/10 bg-neutral-900/80 p-0.5 sm:p-1 shadow-xl backdrop-blur"
     >
       <button
         type="button"
@@ -34,7 +34,7 @@ export function ZoomControls({ zoom, onZoomIn, onZoomOut, onReset, canZoomIn, ca
         type="button"
         onClick={onReset}
         title="Ajustar a la pantalla (0)"
-        className={cx(btn, 'w-14 text-xs font-medium tabular-nums hover:bg-white/10 hover:text-white cursor-pointer')}
+        className={cx(btn, 'w-12 sm:w-14 text-[11px] sm:text-xs font-medium tabular-nums hover:bg-white/10 hover:text-white cursor-pointer')}
       >
         {Math.round(zoom * 100)}%
       </button>

@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { PNG_EXPORT_SCALE } from '@/features/poster/catalog/formats';
 import { downloadPng, downloadSvg } from '@/features/export/exportPoster';
 import { useMapStatus } from '@/features/streets/useMapStatus';
@@ -21,20 +21,26 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
   // No dejamos exportar mientras el mapa se carga: saldría el póster sin calles.
   const { loading: mapLoading } = useMapStatus();
 
-  const onPng = async () => {
-    if (!svgRef.current) return;
+  const [busy, setBusy] = useState<'png' | 'svg' | null>(null);
+
+  const run = async (kind: 'png' | 'svg') => {
+    const svg = svgRef.current;
+    if (!svg || busy) return;
+    setBusy(kind);
     try {
-      const file = await downloadPng(svgRef.current, width, height, title, PNG_EXPORT_SCALE);
+      const file =
+        kind === 'png'
+          ? await downloadPng(svg, width, height, title, PNG_EXPORT_SCALE)
+          : await downloadSvg(svg, width, height, title);
       showNotice(`Descargado: ${file}`);
     } catch (e) {
       showNotice(e instanceof Error ? e.message : 'Error al exportar.');
+    } finally {
+      setBusy(null);
     }
   };
-
-  const onSvg = () => {
-    if (!svgRef.current) return;
-    showNotice(`Descargado: ${downloadSvg(svgRef.current, width, height, title)}`);
-  };
+  const onPng = () => run('png');
+  const onSvg = () => run('svg');
 
   return (
     <Section index={index} title="Exportación">
@@ -54,7 +60,7 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
         )}
       >
         <Icon name="download" />
-        Descargar PNG Alta Resolución ({PNG_EXPORT_SCALE}x)
+        {busy === 'png' ? 'Preparando PNG…' : `Descargar PNG Alta Resolución (${PNG_EXPORT_SCALE}x)`}
       </button>
       <button
         type="button"
@@ -66,7 +72,7 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
         )}
       >
         <Icon name="layers" />
-        Descargar SVG Vectorial (Imprenta)
+        {busy === 'svg' ? 'Preparando SVG…' : 'Descargar SVG Vectorial (Imprenta)'}
       </button>
       <div className="text-[11px] text-neutral-500">
         {width * PNG_EXPORT_SCALE} × {height * PNG_EXPORT_SCALE} px · Procesado 100% privado en tu navegador

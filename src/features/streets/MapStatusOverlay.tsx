@@ -44,7 +44,7 @@ export function MapStatusOverlay() {
   if (showLoading) {
     return (
       <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/45 backdrop-blur-[3px] animate-[fadeIn_.25s_ease-out]">
-        <div role="status" aria-live="polite" className="mx-4 w-full max-w-[300px] rounded-xl border border-white/10 bg-neutral-900/95 px-5 py-5 text-center shadow-2xl">
+        <div role="status" aria-live="polite" className="w-[88%] max-w-[300px] rounded-xl border border-white/10 bg-neutral-900/95 px-4 py-4 sm:px-5 sm:py-5 text-center shadow-2xl">
           <div className="mx-auto mb-3 h-10 w-10 rounded-full border-[3px] border-white/15 border-t-[#ff5a47] animate-spin" />
           <div className="text-sm font-semibold text-white">Dibujando el mapa de tu ruta</div>
           <div className="mt-1 text-xs text-neutral-400">

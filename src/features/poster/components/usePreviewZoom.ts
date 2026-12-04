@@ -20,7 +20,8 @@ interface Anchor {
 /**
  * Zoom de la vista previa del póster (1 = ajustado a la pantalla).
  * - Ctrl/Cmd + rueda o pellizco en trackpad: zoom hacia el cursor.
- * - Arrastrar con el ratón: desplazarse cuando está ampliado.
+ * - Arrastrar con el ratón (o un dedo): desplazarse cuando está ampliado.
+ * - Pellizco con dos dedos en móvil/tablet.
  * - Teclas + / − / 0 (fuera de campos de texto).
  */
 export function usePreviewZoom(scrollRef: RefObject<HTMLDivElement>) {
@@ -70,6 +71,38 @@ export function usePreviewZoom(scrollRef: RefObject<HTMLDivElement>) {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
+  }, [scrollRef, zoomTo]);
+
+  // Pellizco con dos dedos (móvil/tablet). Con un dedo, el scroll nativo desplaza el póster.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    let pinch: { dist: number; zoom: number } | null = null;
+    const distance = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const start = (e: TouchEvent) => {
+      if (e.touches.length === 2) pinch = { dist: distance(e.touches), zoom: zoomRef.current };
+    };
+    const move = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+      zoomTo(pinch.zoom * (distance(e.touches) / pinch.dist), midX, midY);
+    };
+    const end = (e: TouchEvent) => {
+      if (e.touches.length < 2) pinch = null;
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
   }, [scrollRef, zoomTo]);
 
   // Atajos de teclado.

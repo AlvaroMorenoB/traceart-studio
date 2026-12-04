@@ -1,4 +1,5 @@
 import { BRAND_ACCENT, LOGO } from '@/shared/brand/logo';
+import { OSM_ATTRIBUTION } from '@/features/streets/types';
 import { BRAND_LABEL, LETTER_SPACING } from '../layout';
 import type { PosterModel } from '../usePosterModel';
 import type { FittedText } from '@/shared/lib/text';
@@ -146,5 +147,28 @@ export function BrandLayer({ m }: LayerProps) {
         <path d={LOGO.accent} fill={BRAND_ACCENT} fillRule="evenodd" />
       </g>
     </g>
+  );
+}
+
+/**
+ * Atribución de OpenStreetMap (obligatoria por la licencia ODbL) cuando el póster
+ * muestra calles reales. En la esquina inferior derecha del mapa, discreta.
+ */
+export function AttributionLayer({ m }: LayerProps) {
+  const { settings: S, streets, layout: L, font: F, ink } = m;
+  if (S.streets !== 'osm' || !streets) return null;
+  return (
+    <text
+      x={L.W - L.pad * 0.5 - 6}
+      y={L.mapBottom - 6}
+      fontSize={L.W * 0.0085}
+      fill={ink}
+      fillOpacity={0.45}
+      fontFamily={F.family}
+      letterSpacing={0.5}
+      textAnchor="end"
+    >
+      {OSM_ATTRIBUTION}
+    </text>
   );
 }

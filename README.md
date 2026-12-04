@@ -23,6 +23,11 @@ npm run build:streets  # vuelve a descargar las calles precargadas de las rutas 
 - Coral de marca: `#FF5A47`. Tinta: `#0B0D10`.
 - Cada póster lleva en el pie la firma "Hecho con Karta" (`showBranding` en `PosterSettings`; capa `BrandLayer`).
 
+## Datos y licencias
+
+- **Calles:** datos de OpenStreetMap (licencia ODbL). La atribución "© OpenStreetMap contributors" es obligatoria: aparece en el póster cuando usa calles reales (`AttributionLayer`) y en el panel de Mapa.
+- **Tipografías:** Inter, Oswald y Cormorant Garamond (licencia OFL), alojadas en el proyecto con `@fontsource` (`src/shared/fonts/`). No se usa Google Fonts. Al exportar, la fuente del póster se incrusta en el PNG/SVG (`src/shared/fonts/embed.ts`).
+
 ## Stack
 
 - **Vite** + **React 18** + **TypeScript**

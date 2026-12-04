@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import type { PosterModel } from '../usePosterModel';
 import {
-  BrandLayer, ElevationLayer, FooterLayer, HeaderLayer, MarkersLayer, PatternLayer, RouteLayer, StatsLayer, StreetsLayer,
+  AttributionLayer, BrandLayer, ElevationLayer, FooterLayer, HeaderLayer, MarkersLayer, PatternLayer, RouteLayer, StatsLayer, StreetsLayer,
 } from './layers';
 
 interface Props {
@@ -29,6 +29,7 @@ export const PosterSvg = forwardRef<SVGSVGElement, Props>(function PosterSvg({ m
 
       <PatternLayer m={m} />
       <StreetsLayer m={m} />
+      <AttributionLayer m={m} />
 
       <rect x={pad * 0.45} y={pad * 0.45} width={W - pad * 0.9} height={H - pad * 0.9} fill="none" stroke={ink} strokeOpacity=".28" />
 

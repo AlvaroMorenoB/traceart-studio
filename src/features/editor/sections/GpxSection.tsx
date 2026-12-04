@@ -35,7 +35,10 @@ export function GpxSection({ index }: SectionProps) {
         )}
       >
         <Icon name="upload" size={20} />
-        <span className="text-sm font-medium">Arrastra tu .GPX o haz clic</span>
+        <span className="text-sm font-medium">
+          <span className="lg:hidden">Toca para elegir tu .GPX</span>
+          <span className="hidden lg:inline">Arrastra tu .GPX o haz clic</span>
+        </span>
         <span className="text-[11px] text-neutral-500">Strava · Garmin · Adidas Running · Coros</span>
         <input
           type="file"

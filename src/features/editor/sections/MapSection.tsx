@@ -2,6 +2,7 @@ import { STREET_COLORS } from '@/features/poster/catalog/colors';
 import { STAT_DEFS } from '@/features/poster/stats';
 import type { BackgroundPattern, StreetsMode } from '@/features/poster/types';
 import { MAX_ATTEMPTS, useStreetsStore } from '@/features/streets/store';
+import { OSM_ATTRIBUTION, OSM_COPYRIGHT_URL } from '@/features/streets/types';
 import { AutoColorSwatches } from '@/shared/ui/ColorSwatches';
 import { Field, Section, Segmented, Slider, Toggle } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
@@ -45,6 +46,13 @@ function OsmStatus() {
         )}
       </div>
       {error && <div className="text-xs text-red-400 bg-red-950/40 border border-red-500/30 rounded p-2">{error}</div>}
+      <div className="text-[10px] text-neutral-500">
+        Datos del mapa{' '}
+        <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noopener noreferrer" className="underline hover:text-neutral-300">
+          {OSM_ATTRIBUTION}
+        </a>{' '}
+        · licencia ODbL. La atribución se incluye en el póster.
+      </div>
     </>
   );
 }

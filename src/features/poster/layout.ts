@@ -8,6 +8,12 @@ import type { MapShape, PosterSettings, TextAlign } from './types';
 /** Texto de la firma de marca en el pie del póster. */
 export const BRAND_LABEL = 'HECHO CON';
 
+/**
+ * Tamaño de la firma "Hecho con Karta", en fracción del lado corto del póster.
+ * Fijo a propósito: visible para quien mire el póster, pero discreto.
+ */
+export const BRAND_SIZE = { logo: 0.017, label: 0.0105, gap: 0.007 } as const;
+
 /** Letter-spacing (px) de cada texto del póster. */
 export const LETTER_SPACING = { subtitle: 3, date: 3, coords: 2, brand: 2 } as const;
 
@@ -176,16 +182,17 @@ export function computeLayout({ settings: S, hasStatsBar, hasElevationData, stat
 
   let brand: PosterLayout['brand'] = null;
   if (S.showBranding) {
-    const labelSize = footerSize * 0.62;
-    const logoHeight = footerSize * 0.74;
+    // Tamaño fijo (no depende de "Pie"): la marca siempre se ve igual en todos los pósters.
+    const labelSize = U * BRAND_SIZE.label;
+    const logoHeight = U * BRAND_SIZE.logo;
     const labelW = measure(BRAND_LABEL, bodyFont, labelSize) + LETTER_SPACING.brand * BRAND_LABEL.length;
-    const gap = footerSize * 0.45;
+    const gap = U * BRAND_SIZE.gap;
     const logoW = (logoHeight * LOGO.width) / LOGO.height;
     const width = labelW + gap + logoW;
     const labelX = W / 2 - width / 2;
     brand = { labelX, labelSize, logoX: labelX + labelW + gap, logoY: footerY - logoHeight, logoHeight, width };
   }
-  const sideWidth = brand ? contentWidth / 2 - brand.width / 2 - footerSize : contentWidth / 2 - footerSize;
+  const sideWidth = brand ? contentWidth / 2 - brand.width / 2 - U * 0.016 : contentWidth / 2 - footerSize;
   const date = fitText(text(S.date), measure, bodyFont, {
     maxWidth: sideWidth,
     maxSize: footerSize,

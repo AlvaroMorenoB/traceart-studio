@@ -299,11 +299,11 @@ export function BrandLayer({ m }: LayerProps) {
   const scale = b.logoHeight / LOGO.height;
   return (
     <g>
-      <text x={b.labelX} y={L.footerY} fontSize={b.labelSize} fill={ink} fillOpacity={0.5} fontFamily={F.family} fontWeight={F.bodyWeight} letterSpacing={LETTER_SPACING.brand}>
+      <text x={b.labelX} y={L.footerY} fontSize={b.labelSize} fill={ink} fillOpacity={0.6} fontFamily={F.family} fontWeight={F.bodyWeight} letterSpacing={LETTER_SPACING.brand}>
         {BRAND_LABEL}
       </text>
       <g transform={`translate(${b.logoX} ${b.logoY}) scale(${scale})`}>
-        <path d={LOGO.ink} fill={ink} fillOpacity={0.8} fillRule="evenodd" />
+        <path d={LOGO.ink} fill={ink} fillOpacity={0.92} fillRule="evenodd" />
         <path d={LOGO.accent} fill={BRAND_ACCENT} fillRule="evenodd" />
       </g>
     </g>

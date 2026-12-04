@@ -23,3 +23,16 @@ export function activeStats(settings: PosterSettings, analysis: RouteAnalysis): 
     return { key: d.key, label: d.label, value, unit };
   });
 }
+
+/** Texto compacto de una métrica para la versión en una sola línea. */
+export function inlineStat(s: PosterStat): string {
+  switch (s.key) {
+    case 'statDistance': return `${s.value} KM`;
+    case 'statPace': return `${s.value} /KM`;
+    case 'statElevation': return s.value === '—' ? '' : `+${s.value} M`;
+    default: return s.value;
+  }
+}
+
+/** Línea de datos: "23.74 KM · 1:54:42 · 4:50 /KM · +8 M". */
+export const statsLine = (stats: PosterStat[]) => stats.map(inlineStat).filter(Boolean).join('   ·   ');

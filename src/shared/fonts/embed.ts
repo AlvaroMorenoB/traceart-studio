@@ -7,6 +7,8 @@ import cormorantLatin600 from '@fontsource/cormorant-garamond/files/cormorant-ga
 import cormorantLatinExt600 from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-ext-600-normal.woff2?url';
 import cormorantLatin600i from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-italic.woff2?url';
 import cormorantLatinExt600i from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-ext-600-italic.woff2?url';
+import interLatin300 from '@fontsource/inter/files/inter-latin-300-normal.woff2?url';
+import interLatinExt300 from '@fontsource/inter/files/inter-latin-ext-300-normal.woff2?url';
 import interLatin400 from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import interLatinExt400 from '@fontsource/inter/files/inter-latin-ext-400-normal.woff2?url';
 import interLatin800 from '@fontsource/inter/files/inter-latin-800-normal.woff2?url';
@@ -50,7 +52,7 @@ export const EMBEDDABLE_FACES: Record<string, EmbeddableFace[]> = {
     ...face('Cormorant Garamond', 600, 'normal', cormorantLatin600, cormorantLatinExt600),
     ...face('Cormorant Garamond', 600, 'italic', cormorantLatin600i, cormorantLatinExt600i),
   ],
-  Inter: [...face('Inter', 400, 'normal', interLatin400, interLatinExt400), ...face('Inter', 800, 'normal', interLatin800, interLatinExt800)],
+  Inter: [...face('Inter', 300, 'normal', interLatin300, interLatinExt300), ...face('Inter', 400, 'normal', interLatin400, interLatinExt400), ...face('Inter', 800, 'normal', interLatin800, interLatinExt800)],
   Oswald: face('Oswald', 700, 'normal', oswaldLatin700, oswaldLatinExt700),
   'Bebas Neue': face('Bebas Neue', 400, 'normal', bebasLatin400, bebasLatinExt400),
   'Playfair Display': [

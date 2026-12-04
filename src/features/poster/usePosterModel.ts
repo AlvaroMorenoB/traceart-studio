@@ -10,7 +10,7 @@ import { FONT_PRELOAD } from './catalog/fonts';
 import { computeLayout } from './layout';
 import { buildElevation, buildPattern, buildStreets, framingOf, modelBasics, type PosterModel } from './model';
 import { segmentColors } from './routeColors';
-import { activeStats } from './stats';
+import { activeStats, statsLine } from './stats';
 
 export type { PosterModel } from './model';
 
@@ -28,17 +28,18 @@ export function usePosterModel(): PosterModel {
   const stats = activeStats(S, analysis);
   const hasStatsBar = S.showStats && stats.length > 0;
   const hasElevationData = !!analysis.ele;
+  const statsText = statsLine(stats);
 
   // Al cargar las fuentes web se vuelve a medir el texto con la fuente real.
   const fontsVersion = useFontsReady(FONT_PRELOAD);
   const layout = useMemo(
-    () => computeLayout({ settings: S, hasStatsBar, hasElevationData, measure: canvasMeasurer }),
+    () => computeLayout({ settings: S, hasStatsBar, hasElevationData, statsText, measure: canvasMeasurer }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       S.format, S.font, S.title, S.subtitle, S.date, S.coords, S.uppercase,
       S.titleScale, S.subtitleScale, S.footerScale, S.textAlign, S.headerPosition,
-      S.margin, S.frame, S.mapShape, S.showElevation, S.elevationScale, S.statsScale, S.showBranding,
-      hasStatsBar, hasElevationData, fontsVersion,
+      S.margin, S.frame, S.mapShape, S.showElevation, S.elevationScale, S.statsScale, S.statsStyle, S.titleTracking,
+      S.showBranding, hasStatsBar, hasElevationData, statsText, fontsVersion,
     ],
   );
 

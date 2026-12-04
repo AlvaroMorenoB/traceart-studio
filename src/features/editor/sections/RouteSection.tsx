@@ -64,7 +64,7 @@ export function RouteSection({ index, defaultOpen }: SectionProps) {
       )}
       <div className="grid grid-cols-2 gap-3">
         <Slider label={`Grosor · ${S.lineWidth} px`} min={1} max={10} step={0.5} value={S.lineWidth} onChange={(v) => set('lineWidth', v)} />
-        <Slider label={`Suavizado · ${S.smoothing}`} min={0} max={12} step={1} value={S.smoothing} onChange={(v) => set('smoothing', v)} />
+        <Slider label={`Suavizado · ${S.smoothing}`} min={0} max={20} step={1} value={S.smoothing} onChange={(v) => set('smoothing', v)} />
       </div>
       <Field label="Efecto" group>
         <Segmented value={S.routeEffect} options={EFFECTS} onChange={(v) => set('routeEffect', v)} />

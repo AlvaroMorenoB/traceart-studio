@@ -11,6 +11,7 @@ export type MapShape = 'rect' | 'rounded' | 'circle';
 export type FrameStyle = 'none' | 'line' | 'double';
 export type RouteEffect = 'none' | 'glow' | 'outline';
 export type ElevationStyle = 'area' | 'line';
+export type StatsStyle = 'bar' | 'inline';
 /** Color hex o 'auto' (se calcula a partir del fondo). */
 export type AutoColor = string | 'auto';
 
@@ -40,6 +41,8 @@ export interface PosterSettings {
   textColor: AutoColor;
   /** Color propio del título ('auto' = el color de texto). */
   titleColor: AutoColor;
+  /** Espaciado extra entre letras del título (0 = normal, 1 = muy espaciado). */
+  titleTracking: number;
 
   // --- Formato y composición
   format: FormatKey;
@@ -65,6 +68,8 @@ export interface PosterSettings {
 
   // --- Fondo y calles
   background: string;
+  /** Segundo color de fondo para un degradado vertical ('' = color liso). */
+  background2: string;
   streets: StreetsMode;
   streetColor: AutoColor;
   streetOpacity: number;
@@ -78,7 +83,11 @@ export interface PosterSettings {
   elevationStyle: ElevationStyle;
   /** Escala de la altura del perfil de elevación. */
   elevationScale: number;
+  /** Etiqueta "ELEVACIÓN · MÍN … · MÁX …" sobre el perfil. */
+  elevationLabel: boolean;
   showStats: boolean;
+  /** Barra grande con columnas o una sola línea discreta. */
+  statsStyle: StatsStyle;
   statsScale: number;
   statDistance: boolean;
   statTime: boolean;

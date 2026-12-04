@@ -18,6 +18,16 @@ export function BackgroundSection({ index, defaultOpen }: SectionProps) {
       <Field label="Color de fondo" group>
         <ColorSwatches colors={BACKGROUND_COLORS} value={S.background} onChange={(v) => set('background', v)} />
       </Field>
+      <Toggle
+        label="Degradado de fondo"
+        value={!!S.background2}
+        onChange={(v) => set('background2', v ? '#050507' : '')}
+      />
+      {S.background2 && (
+        <Field label="Color inferior del degradado" group>
+          <ColorSwatches colors={BACKGROUND_COLORS} value={S.background2} onChange={(v) => set('background2', v)} />
+        </Field>
+      )}
       <Field label="Calles de fondo (automáticas desde tu GPX)" group>
         <Segmented value={S.streets} options={STREET_MODES} onChange={(v) => set('streets', v)} />
       </Field>

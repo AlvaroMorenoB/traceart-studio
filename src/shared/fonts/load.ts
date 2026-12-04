@@ -5,6 +5,7 @@
  * El navegador solo descarga los subconjuntos (latín, cirílico…) que se usan.
  */
 // Interfaz y póster "Moderna"
+import '@fontsource/inter/300.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';

@@ -10,7 +10,7 @@ import { gridPaths, topoPaths } from './backgrounds';
 import { FONTS } from './catalog/fonts';
 import { computeLayout, displayText, type PosterLayout } from './layout';
 import { segmentColors } from './routeColors';
-import { activeStats, type PosterStat } from './stats';
+import { activeStats, statsLine, type PosterStat } from './stats';
 import type { PosterSettings } from './types';
 
 /**
@@ -110,7 +110,7 @@ export function modelBasics(S: PosterSettings) {
 export function buildPosterModel({ settings: S, points, analysis, osmWays, measure }: PosterModelInput): PosterModel {
   const stats = activeStats(S, analysis);
   const hasStatsBar = S.showStats && stats.length > 0;
-  const layout = computeLayout({ settings: S, hasStatsBar, hasElevationData: !!analysis.ele, measure });
+  const layout = computeLayout({ settings: S, hasStatsBar, hasElevationData: !!analysis.ele, statsText: statsLine(stats), measure });
   const routePoints = projectRoute(points, layout.routeBox, Math.round(S.smoothing), framingOf(S));
   return {
     settings: S,

@@ -1,7 +1,7 @@
 import { forwardRef, useId, useMemo } from 'react';
 import type { PosterModel } from '../model';
 import {
-  AttributionLayer, BrandLayer, Defs, ElevationLayer, FooterLayer, FrameLayer, HeaderLayer, MapOutlineLayer,
+  AttributionLayer, BackgroundLayer, BrandLayer, Defs, ElevationLayer, FooterLayer, FrameLayer, HeaderLayer, MapOutlineLayer,
   MarkersLayer, PatternLayer, RouteLayer, StatsLayer, StreetsLayer, type PosterIds,
 } from './layers';
 
@@ -16,13 +16,13 @@ interface Props {
  */
 export const PosterSvg = forwardRef<SVGSVGElement, Props>(function PosterSvg({ model: m, className }, ref) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const ids = useMemo<PosterIds>(() => ({ frameClip: `cp${uid}`, mapClip: `map${uid}`, glow: `glow${uid}` }), [uid]);
+  const ids = useMemo<PosterIds>(() => ({ frameClip: `cp${uid}`, mapClip: `map${uid}`, glow: `glow${uid}`, bg: `bg${uid}` }), [uid]);
   const { W, H } = m.layout;
   const p = { m, ids };
   return (
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className={className} style={{ width: '100%', height: '100%', display: 'block' }}>
       <Defs {...p} />
-      <rect width={W} height={H} fill={m.settings.background} />
+      <BackgroundLayer {...p} />
 
       <PatternLayer {...p} />
       <StreetsLayer {...p} />

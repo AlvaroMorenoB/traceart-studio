@@ -1,11 +1,10 @@
 import type { NamedColor } from '@/shared/ui/ColorSwatches';
 
 export const BACKGROUND_COLORS: NamedColor[] = [
-  ['Charcoal', '#14171A'], ['Off-White Paper', '#F4F1EA'], ['Warm Sand', '#E6DEC8'],
-  ['Deep Navy', '#0F172A'], ['Forest Green', '#14241E'], ['Blueprint', '#0B3A6B'],
-  ['Ocean', '#0B1F33'], ['Violeta noche', '#1B1030'], ['Negro puro', '#0A0A0A'],
-  ['Blanco', '#FFFFFF'], ['Rosa pastel', '#F6E3E0'], ['Salvia', '#DDE5D3'],
-];
+  ['Papel cálido', '#F3EFE7'], ['Arena', '#ECE6DC'], ['Pergamino', '#E8DFCC'], ['Rosa empolvado', '#F4E3DD'],
+  ['Salvia', '#DDE5D3'], ['Blanco', '#FFFFFF'], ['Grafito', '#1C1D21'], ['Carbón', '#14171A'],
+  ['Medianoche', '#0F172A'], ['Bosque', '#1E2A24'], ['Ciruela', '#3A1F52'], ['Negro', '#060607'],
+]
 
 export const ROUTE_COLORS: NamedColor[] = [
   ['Coral Neón', '#FF5A47'], ['Oro', '#D4A537'], ['Blanco', '#FFFFFF'], ['Tinta', '#111111'],

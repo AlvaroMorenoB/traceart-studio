@@ -44,6 +44,10 @@ export interface PosterLayout {
   mapArea: MapArea;
   /** Marco decorativo: rectángulos a dibujar (0, 1 o 2). */
   frameRects: { x: number; y: number; w: number; h: number }[];
+  /** Espaciado entre letras del título (px). */
+  titleLetterSpacing: number;
+  /** Línea de datos ajustada (solo con estilo "en línea"). */
+  statsLine: FittedText | null;
   /** Zona de la barra de estadísticas (0 de alto si no se muestra). */
   statsY: number;
   statsHeight: number;
@@ -61,13 +65,15 @@ export type LayoutSettings = Pick<
   | 'format' | 'font' | 'title' | 'subtitle' | 'date' | 'coords' | 'uppercase'
   | 'titleScale' | 'subtitleScale' | 'footerScale' | 'textAlign' | 'headerPosition'
   | 'margin' | 'frame' | 'mapShape'
-  | 'showElevation' | 'elevationScale' | 'statsScale' | 'showBranding'
+  | 'showElevation' | 'elevationScale' | 'statsScale' | 'statsStyle' | 'titleTracking' | 'showBranding'
 >;
 
 interface LayoutInput {
   settings: LayoutSettings;
   hasStatsBar: boolean;
   hasElevationData: boolean;
+  /** Texto de la línea de datos (para el estilo "en línea"). */
+  statsText?: string;
   /** Medidor de texto (inyectado para que el layout siga siendo una función pura). */
   measure: TextMeasurer;
 }
@@ -105,7 +111,7 @@ function routeBoxFor(area: MapArea, W: number, pad: number, U: number): Box {
 }
 
 /** Calcula la maqueta del póster. Función pura: mismo input → mismo layout. */
-export function computeLayout({ settings: S, hasStatsBar, hasElevationData, measure }: LayoutInput): PosterLayout {
+export function computeLayout({ settings: S, hasStatsBar, hasElevationData, statsText = '', measure }: LayoutInput): PosterLayout {
   const [W, H] = FORMATS[S.format].size;
   const U = Math.min(W, H);
   const F = FONTS[S.font];
@@ -121,11 +127,12 @@ export function computeLayout({ settings: S, hasStatsBar, hasElevationData, meas
 
   // --- Cabecera (título + subtítulo)
   const titleMax = F.maxSize * (U / 900) * S.titleScale;
+  const titleLetterSpacing = F.letterSpacing + S.titleTracking * U * 0.03;
   const title = fitText(text(S.title), measure, titleFont, {
     maxWidth: contentWidth,
     maxSize: titleMax,
     minSize: Math.min(titleMax, U * 0.02),
-    letterSpacing: F.letterSpacing,
+    letterSpacing: titleLetterSpacing,
   });
   // La altura de la cabecera usa un mínimo de referencia, para que un título muy largo
   // (y por tanto pequeño) no descoloque el resto del póster.
@@ -170,7 +177,17 @@ export function computeLayout({ settings: S, hasStatsBar, hasElevationData, meas
   });
 
   // --- Bloques inferiores: estadísticas y elevación (de abajo arriba)
-  const statsHeight = hasStatsBar ? U * 0.12 * S.statsScale : 0;
+  const inline = S.statsStyle === 'inline';
+  const statsHeight = hasStatsBar ? U * (inline ? 0.05 : 0.12) * S.statsScale : 0;
+  const statsLine =
+    hasStatsBar && inline
+      ? fitText(statsText, measure, bodyFont, {
+          maxWidth: contentWidth,
+          maxSize: U * 0.017 * S.statsScale,
+          minSize: U * 0.009,
+          letterSpacing: 3,
+        })
+      : null;
   const statsY = footerTop - statsHeight;
   const elevHeight = S.showElevation && hasElevationData ? H * 0.082 * S.elevationScale : 0;
   const elevY = statsY - (hasStatsBar ? U * 0.03 : 0) - elevHeight;
@@ -203,7 +220,7 @@ export function computeLayout({ settings: S, hasStatsBar, hasElevationData, meas
 
   return {
     W, H, U, pad, contentWidth, align,
-    title, subtitle, date, coords,
+    title, subtitle, date, coords, titleLetterSpacing, statsLine,
     titleY, subtitleY, footerY, footerSize,
     mapTop, mapBottom, mapArea, frameRects,
     statsY, statsHeight,

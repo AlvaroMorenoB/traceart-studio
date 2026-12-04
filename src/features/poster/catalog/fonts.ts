@@ -23,6 +23,7 @@ export interface PosterFont {
 export const FONTS = {
   cond: { label: 'Sport', family: '"Oswald", "Arial Narrow", sans-serif', weight: 700, bodyWeight: 700, letterSpacing: 2, maxSize: 82, style: 'normal' },
   display: { label: 'Impacto', family: '"Bebas Neue", "Oswald", sans-serif', weight: 400, bodyWeight: 400, letterSpacing: 2, maxSize: 104, style: 'normal' },
+  light: { label: 'Fina', family: '"Inter", "Helvetica Neue", Arial, sans-serif', weight: 300, bodyWeight: 300, letterSpacing: 2, maxSize: 60, style: 'normal' },
   sans: { label: 'Moderna', family: '"Inter", "Helvetica Neue", Arial, sans-serif', weight: 800, bodyWeight: 400, letterSpacing: 1, maxSize: 58, style: 'normal' },
   tech: { label: 'Técnica', family: '"Space Grotesk", "Inter", sans-serif', weight: 700, bodyWeight: 400, letterSpacing: 0, maxSize: 62, style: 'normal' },
   serif: { label: 'Editorial', family: '"Cormorant Garamond", Georgia, serif', weight: 600, bodyWeight: 600, letterSpacing: 3, maxSize: 72, style: 'italic' },
@@ -35,6 +36,7 @@ export type FontKey = keyof typeof FONTS;
 export const FONT_PRELOAD = [
   '700 16px "Oswald"',
   '400 16px "Bebas Neue"',
+  '300 16px "Inter"',
   '400 16px "Inter"',
   '800 16px "Inter"',
   '400 16px "Space Grotesk"',

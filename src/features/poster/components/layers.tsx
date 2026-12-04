@@ -3,6 +3,7 @@ import { BRAND_ACCENT, LOGO } from '@/shared/brand/logo';
 import type { FittedText } from '@/shared/lib/text';
 import { BRAND_LABEL, LETTER_SPACING } from '../layout';
 import type { PosterModel } from '../model';
+import { statsLine } from '../stats';
 
 /** Si el texto no cabe ni al tamaño mínimo, el SVG lo comprime al ancho disponible. */
 const fitProps = (fit: FittedText) =>
@@ -13,7 +14,21 @@ export interface PosterIds {
   frameClip: string;
   mapClip: string;
   glow: string;
+  bg: string;
 }
+
+/** Fondo: color liso o degradado vertical. */
+export function BackgroundLayer({ m, ids }: LayerProps) {
+  const { W, H } = m.layout;
+  const S = m.settings;
+  return <rect width={W} height={H} fill={S.background2 ? `url(#${ids.bg})` : S.background} />;
+}
+
+/**
+ * SVG suma el espaciado también tras la última letra; al centrar o alinear a la
+ * derecha lo compensamos para que el texto quede realmente centrado.
+ */
+const trackingShift = (anchor: 'start' | 'middle' | 'end', ls: number) => (anchor === 'middle' ? ls / 2 : anchor === 'end' ? ls : 0);
 
 /** Capas del póster. Cada una recibe el modelo completo y dibuja su parte. */
 type LayerProps = { m: PosterModel; ids: PosterIds };
@@ -24,6 +39,12 @@ export function Defs({ m, ids }: LayerProps) {
   const S = m.settings;
   return (
     <defs>
+      {S.background2 && (
+        <linearGradient id={ids.bg} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={S.background} />
+          <stop offset="1" stopColor={S.background2} />
+        </linearGradient>
+      )}
       <clipPath id={ids.frameClip}>
         <rect x={pad * 0.45} y={pad * 0.45} width={W - pad * 0.9} height={H - pad * 0.9} />
       </clipPath>
@@ -98,7 +119,7 @@ export function HeaderLayer({ m }: LayerProps) {
   const { x, anchor } = L.align;
   return (
     <>
-      <text x={x} y={L.titleY} textAnchor={anchor} fontSize={L.title.size} fill={titleInk} fontFamily={F.family} fontWeight={F.weight} letterSpacing={F.letterSpacing} {...fitProps(L.title)}>
+      <text x={x + trackingShift(anchor, L.titleLetterSpacing)} y={L.titleY} textAnchor={anchor} fontSize={L.title.size} fill={titleInk} fontFamily={F.family} fontWeight={F.weight} letterSpacing={L.titleLetterSpacing} {...fitProps(L.title)}>
         {text.title}
       </text>
       <text x={x} y={L.subtitleY} textAnchor={anchor} fontSize={L.subtitle.size} fill={ink} fillOpacity=".7" fontFamily={F.family} fontWeight={F.bodyWeight} fontStyle={F.style} letterSpacing={LETTER_SPACING.subtitle} {...fitProps(L.subtitle)}>
@@ -160,9 +181,11 @@ export function ElevationLayer({ m }: LayerProps) {
     <g>
       {S.elevationStyle === 'area' && <path d={el.area} fill={ink} fillOpacity=".09" />}
       <path d={el.line} fill="none" stroke={ink} strokeOpacity=".8" strokeWidth={S.elevationStyle === 'line' ? 2.2 : 1.8} strokeLinejoin="round" />
-      <text x={x} y={L.elevY - 6} textAnchor={anchor} fontSize={L.U * 0.011} fill={ink} fillOpacity=".5" fontFamily={F.family} fontWeight={F.bodyWeight} letterSpacing="3">
-        ELEVACIÓN · MÍN {Math.round(el.min)} M · MÁX {Math.round(el.max)} M
-      </text>
+      {S.elevationLabel && (
+        <text x={x} y={L.elevY - 6} textAnchor={anchor} fontSize={L.U * 0.011} fill={ink} fillOpacity=".5" fontFamily={F.family} fontWeight={F.bodyWeight} letterSpacing="3">
+          ELEVACIÓN · MÍN {Math.round(el.min)} M · MÁX {Math.round(el.max)} M
+        </text>
+      )}
     </g>
   );
 }
@@ -170,6 +193,14 @@ export function ElevationLayer({ m }: LayerProps) {
 export function StatsLayer({ m }: LayerProps) {
   const { stats, hasStatsBar, layout: L, font: F, ink, settings: S } = m;
   if (!hasStatsBar) return null;
+  if (S.statsStyle === 'inline' && L.statsLine) {
+    const { x, anchor } = L.align;
+    return (
+      <text x={x + trackingShift(anchor, 3)} y={L.statsY + L.statsHeight * 0.62} textAnchor={anchor} fontSize={L.statsLine.size} fill={ink} fillOpacity={0.8} fontFamily={F.family} fontWeight={F.bodyWeight} letterSpacing={3} {...fitProps(L.statsLine)}>
+        {statsLine(stats)}
+      </text>
+    );
+  }
   const { W, U, pad, statsY: st } = L;
   const k = S.statsScale;
   const colW = (W - 2 * pad) / stats.length;

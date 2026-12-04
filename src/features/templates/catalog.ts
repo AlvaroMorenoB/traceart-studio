@@ -6,7 +6,7 @@ import { FRAMING_KEYS, type PosterSettings } from '@/features/poster/types';
  * que dependen de cada ruta y de cada usuario.
  */
 type NotInTemplate =
-  | 'title' | 'subtitle' | 'date' | 'coords'
+  | 'title' | 'subtitle' | 'date' | 'coords' | 'athleteName' | 'bibNumber'
   | 'statDistance' | 'statTime' | 'statPace' | 'statElevation'
   | 'showBranding'
   | (typeof FRAMING_KEYS)[number];
@@ -141,6 +141,11 @@ export const TEMPLATES: Template[] = [
   tpl('finisher', 'Finisher', 'carrera', 'Para celebrar la medalla: título enorme y datos grandes.', {
     font: 'display', background: '#0E0F12', routeColor: '#F5C542', lineWidth: 4.5, titleScale: 1.25, titleTracking: 0.08,
     streets: 'osm', streetOpacity: 0.2, statsScale: 1.2, frame: 'none', routeEffect: 'outline',
+  }),
+  tpl('personal-best', 'Marca Personal', 'carrera', 'Tu tiempo y tu ritmo como protagonistas; el recorrido, de fondo.', {
+    font: 'display', background: '#15161A', background2: '#060607', textColor: '#F3F1EB', titleColor: '#FF5A47',
+    routeColor: '#F3F1EB', lineWidth: 3, smoothing: 4, showMarkers: false, streets: 'osm', streetOpacity: 0.1,
+    textAlign: 'center', titleTracking: 0.1, frame: 'none', showElevation: false, statsScale: 2.3, margin: 1.05,
   }),
   tpl('light-map', 'Mapa Claro', 'carrera', 'Calles sobre papel claro, ruta en rojo intenso.', {
     font: 'sans', background: '#F4F1EA', textColor: '#1F1F1F', routeColor: '#E4002B', lineWidth: 4, streets: 'osm',

@@ -46,6 +46,10 @@ export interface PosterLayout {
   frameRects: { x: number; y: number; w: number; h: number }[];
   /** Espaciado entre letras del título (px). */
   titleLetterSpacing: number;
+  /** Línea "NOMBRE · DORSAL 1234" bajo el subtítulo (null si no hay ninguno). */
+  athlete: (FittedText & { text: string; y: number }) | null;
+  /** Escala real de las estadísticas en barra (la pedida, limitada para que cada valor quepa en su columna). */
+  statsK: number;
   /** Línea de datos ajustada (solo con estilo "en línea"). */
   statsLine: FittedText | null;
   /** Zona de la barra de estadísticas (0 de alto si no se muestra). */
@@ -62,7 +66,7 @@ export interface PosterLayout {
 
 export type LayoutSettings = Pick<
   PosterSettings,
-  | 'format' | 'font' | 'title' | 'subtitle' | 'date' | 'coords' | 'uppercase'
+  | 'format' | 'font' | 'title' | 'subtitle' | 'date' | 'coords' | 'athleteName' | 'bibNumber' | 'uppercase'
   | 'titleScale' | 'subtitleScale' | 'footerScale' | 'textAlign' | 'headerPosition'
   | 'margin' | 'frame' | 'mapShape'
   | 'showElevation' | 'elevationScale' | 'statsScale' | 'statsStyle' | 'titleTracking' | 'showBranding'
@@ -74,12 +78,20 @@ interface LayoutInput {
   hasElevationData: boolean;
   /** Texto de la línea de datos (para el estilo "en línea"). */
   statsText?: string;
+  /** Valores de la barra de estadísticas (para que quepan en sus columnas). */
+  statsItems?: { value: string; unit: string }[];
   /** Medidor de texto (inyectado para que el layout siga siendo una función pura). */
   measure: TextMeasurer;
 }
 
 /** Texto tal y como se dibuja (mayúsculas opcionales). */
 export const displayText = (text: string, uppercase: boolean) => (uppercase ? text.toUpperCase() : text);
+
+/** "Álvaro Moreno · Dorsal 1234" (o solo uno de los dos), o '' si no hay ninguno. */
+export function athleteLine(name: string, bib: string, uppercase: boolean): string {
+  const parts = [name.trim(), bib.trim() ? `Dorsal ${bib.trim()}` : ''].filter(Boolean);
+  return displayText(parts.join('  ·  '), uppercase);
+}
 
 function alignment(align: TextAlign, W: number, pad: number): PosterLayout['align'] {
   if (align === 'center') return { x: W / 2, anchor: 'middle' };
@@ -111,7 +123,7 @@ function routeBoxFor(area: MapArea, W: number, pad: number, U: number): Box {
 }
 
 /** Calcula la maqueta del póster. Función pura: mismo input → mismo layout. */
-export function computeLayout({ settings: S, hasStatsBar, hasElevationData, statsText = '', measure }: LayoutInput): PosterLayout {
+export function computeLayout({ settings: S, hasStatsBar, hasElevationData, statsText = '', statsItems = [], measure }: LayoutInput): PosterLayout {
   const [W, H] = FORMATS[S.format].size;
   const U = Math.min(W, H);
   const F = FONTS[S.font];
@@ -144,7 +156,18 @@ export function computeLayout({ settings: S, hasStatsBar, hasElevationData, stat
     minSize: Math.min(subtitleNominal, U * 0.009),
     letterSpacing: LETTER_SPACING.subtitle,
   });
-  const headerHeight = titleBlock * 0.85 + subtitleNominal * 2.1 + subtitleNominal * 1.4;
+  // Línea opcional del corredor: "ÁLVARO MORENO · DORSAL 1234".
+  const athleteText = athleteLine(S.athleteName, S.bibNumber, S.uppercase);
+  const athleteGap = athleteText ? subtitleNominal * 1.9 : 0;
+  const athleteFit = athleteText
+    ? fitText(athleteText, measure, bodyFont, {
+        maxWidth: contentWidth,
+        maxSize: subtitleNominal * 0.95,
+        minSize: Math.min(subtitleNominal, U * 0.009),
+        letterSpacing: LETTER_SPACING.subtitle,
+      })
+    : null;
+  const headerHeight = titleBlock * 0.85 + subtitleNominal * 2.1 + athleteGap + subtitleNominal * 1.4;
 
   // --- Pie: fecha (izq.) · firma Karta (centro) · coordenadas (dcha.)
   const footerSize = U * 0.016 * S.footerScale;
@@ -178,7 +201,17 @@ export function computeLayout({ settings: S, hasStatsBar, hasElevationData, stat
 
   // --- Bloques inferiores: estadísticas y elevación (de abajo arriba)
   const inline = S.statsStyle === 'inline';
-  const statsHeight = hasStatsBar ? U * (inline ? 0.05 : 0.12) * S.statsScale : 0;
+  // En barra, cada valor ("1:54:42 h") tiene que caber en su columna: limitamos la escala si hace falta.
+  let statsK = S.statsScale;
+  if (hasStatsBar && !inline && statsItems.length) {
+    const colW = (W - 2 * pad) / statsItems.length;
+    const valueFont: TextFont = { family: F.family, weight: F.weight, style: 'normal' };
+    const widest = Math.max(
+      ...statsItems.map((it) => measure(it.value, valueFont, U * 0.042) + (it.unit ? measure(it.unit, bodyFont, U * 0.016) + 4 : 0)),
+    );
+    if (widest > 0) statsK = Math.min(statsK, (colW * 0.9) / widest);
+  }
+  const statsHeight = hasStatsBar ? U * (inline ? 0.05 * S.statsScale : 0.12 * statsK) : 0;
   const statsLine =
     hasStatsBar && inline
       ? fitText(statsText, measure, bodyFont, {
@@ -196,7 +229,7 @@ export function computeLayout({ settings: S, hasStatsBar, hasElevationData, stat
   // --- Cabecera arriba o abajo, y el mapa ocupa el resto
   let titleY: number, subtitleY: number, mapTop: number, mapBottom: number;
   if (S.headerPosition === 'bottom') {
-    subtitleY = lowerTop - subtitleNominal * 0.9;
+    subtitleY = lowerTop - subtitleNominal * 0.9 - athleteGap;
     titleY = subtitleY - subtitleNominal * 2.1;
     mapTop = pad * 0.75;
     mapBottom = titleY - titleBlock * 0.85 - U * 0.035;
@@ -220,7 +253,8 @@ export function computeLayout({ settings: S, hasStatsBar, hasElevationData, stat
 
   return {
     W, H, U, pad, contentWidth, align,
-    title, subtitle, date, coords, titleLetterSpacing, statsLine,
+    title, subtitle, date, coords, titleLetterSpacing, statsLine, statsK,
+    athlete: athleteFit && { ...athleteFit, text: athleteText, y: subtitleY + athleteGap },
     titleY, subtitleY, footerY, footerSize,
     mapTop, mapBottom, mapArea, frameRects,
     statsY, statsHeight,

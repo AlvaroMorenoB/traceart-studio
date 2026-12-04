@@ -42,7 +42,7 @@ export function DataSection({ index, defaultOpen }: SectionProps) {
               </button>
             ))}
           </div>
-          <Slider label={`Tamaño de los datos · ${pct(S.statsScale)}`} min={0.6} max={1.5} step={0.05} value={S.statsScale} onChange={(v) => set('statsScale', v)} />
+          <Slider label={`Tamaño de los datos · ${pct(S.statsScale)}`} min={0.6} max={2.5} step={0.05} value={S.statsScale} onChange={(v) => set('statsScale', v)} />
         </div>
       )}
     </Section>

@@ -25,6 +25,10 @@ export interface PosterSettings {
   subtitle: string;
   date: string;
   coords: string;
+  /** Nombre del corredor (opcional). */
+  athleteName: string;
+  /** Dorsal con el que corrió (opcional). */
+  bibNumber: string;
   /** Muestra los textos en mayúsculas (se guardan tal y como se escriben). */
   uppercase: boolean;
 

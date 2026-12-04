@@ -20,7 +20,7 @@ export function RouteSection({ index, defaultOpen }: SectionProps) {
 
   return (
     <Section index={index} title="Recorrido" open={defaultOpen}>
-      <Slider label={`Tamaño del recorrido · ${pct(S.zoom)}`} min={0.3} max={2.5} step={0.05} value={S.zoom} onChange={(v) => set('zoom', v)} />
+      <Slider label={`Tamaño del recorrido · ${pct(S.zoom)}`} min={0.15} max={2.5} step={0.05} value={S.zoom} onChange={(v) => set('zoom', v)} />
       <div className="grid grid-cols-2 gap-3">
         <Slider label={`Mover ↔ · ${signedPct(S.offsetX)}`} min={-0.5} max={0.5} step={0.01} value={S.offsetX} onChange={(v) => set('offsetX', v)} />
         <Slider label={`Mover ↕ · ${signedPct(S.offsetY)}`} min={-0.5} max={0.5} step={0.01} value={S.offsetY} onChange={(v) => set('offsetY', v)} />

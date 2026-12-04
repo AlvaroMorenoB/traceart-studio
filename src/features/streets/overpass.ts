@@ -1,6 +1,6 @@
 import { boundingBox } from '@/features/route/geo';
 import type { LatLon } from '@/features/route/types';
-import type { StreetWay } from './types';
+import { STREETS_BBOX_PAD, type StreetWay } from './types';
 
 /**
  * Servidores públicos de Overpass. Se consultan todos a la vez y se usa la primera
@@ -37,7 +37,7 @@ async function queryEndpoint(url: string, query: string, signal: AbortSignal): P
 
 /** Descarga las calles reales alrededor de la ruta desde OpenStreetMap (Overpass API). */
 export async function fetchOsmStreets(points: readonly LatLon[]): Promise<StreetWay[]> {
-  const bb = boundingBox(points, 0.35, 0.008);
+  const bb = boundingBox(points, STREETS_BBOX_PAD.ratio, STREETS_BBOX_PAD.min);
   const bbox = [bb.south, bb.west, bb.north, bb.east].map((v) => v.toFixed(5)).join(',');
   const query = `[out:json][timeout:25];way["highway"~"^(${HIGHWAY_TYPES})$"](${bbox});out geom;`;
 

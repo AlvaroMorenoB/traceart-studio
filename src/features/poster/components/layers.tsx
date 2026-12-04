@@ -15,6 +15,36 @@ export interface PosterIds {
   mapClip: string;
   glow: string;
   bg: string;
+  streetsFade: string;
+}
+
+/** ¿Está el punto dentro del polígono convexo? */
+function insideConvex(poly: [number, number][], x: number, y: number) {
+  let sign = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, ay] = poly[i];
+    const [bx, by] = poly[(i + 1) % poly.length];
+    const cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+    if (cross !== 0) {
+      if (sign === 0) sign = Math.sign(cross);
+      else if (Math.sign(cross) !== sign) return false;
+    }
+  }
+  return true;
+}
+
+/** ¿Cubren las calles descargadas toda la zona del mapa? Si no, hay que difuminar el borde. */
+function streetsCoverMap(m: PosterModel) {
+  const poly = m.streets?.coverage;
+  // Solo al encoger el recorrido aparece el borde de la zona descargada; a tamaño normal,
+  // las calles que sobresalen de ella rellenan el mapa y se dibuja igual que siempre.
+  if (!poly || m.settings.zoom >= 1) return true;
+  const a = m.layout.mapArea;
+  const corners: [number, number][] =
+    a.shape === 'circle'
+      ? [[a.cx - a.r, a.cy - a.r], [a.cx + a.r, a.cy - a.r], [a.cx + a.r, a.cy + a.r], [a.cx - a.r, a.cy + a.r]]
+      : [[a.x, a.y], [a.x + a.w, a.y], [a.x + a.w, a.y + a.h], [a.x, a.y + a.h]];
+  return corners.every(([x, y]) => insideConvex(poly, x, y));
 }
 
 /** Fondo: color liso o degradado vertical. */
@@ -55,6 +85,20 @@ export function Defs({ m, ids }: LayerProps) {
           <rect x={a.x} y={a.y} width={a.w} height={a.h} rx={a.r} />
         )}
       </clipPath>
+      {m.streets?.coverage && !streetsCoverMap(m) && (() => {
+        const poly = m.streets.coverage;
+        const xs = poly.map((p) => p[0]);
+        const ys = poly.map((p) => p[1]);
+        const blur = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 0.06;
+        return (
+          <mask id={ids.streetsFade} maskUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}>
+            <filter id={`${ids.streetsFade}b`} x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation={blur} />
+            </filter>
+            <polygon points={poly.map((p) => p.join(',')).join(' ')} fill="white" filter={`url(#${ids.streetsFade}b)`} />
+          </mask>
+        );
+      })()}
       {S.routeEffect === 'glow' && (
         <filter id={ids.glow} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation={Math.max(2, S.lineWidth * 1.8)} />
@@ -78,9 +122,11 @@ export function PatternLayer({ m, ids }: LayerProps) {
 export function StreetsLayer({ m, ids }: LayerProps) {
   const { settings: S, streets, ink, layout: L } = m;
   if (!streets) return null;
+  const fade = streets.coverage && !streetsCoverMap(m);
   return (
+    <g clipPath={`url(#${ids.mapClip})`}>
     <g
-      clipPath={`url(#${ids.mapClip})`}
+      mask={fade ? `url(#${ids.streetsFade})` : undefined}
       fill="none"
       stroke={S.streetColor === 'auto' ? ink : S.streetColor}
       strokeOpacity={S.streetOpacity}
@@ -89,6 +135,7 @@ export function StreetsLayer({ m, ids }: LayerProps) {
     >
       <path d={streets.minor} strokeWidth={L.U * 0.0011 * S.streetWidth} />
       <path d={streets.major} strokeWidth={L.U * 0.0025 * S.streetWidth} />
+    </g>
     </g>
   );
 }
@@ -125,6 +172,11 @@ export function HeaderLayer({ m }: LayerProps) {
       <text x={x} y={L.subtitleY} textAnchor={anchor} fontSize={L.subtitle.size} fill={ink} fillOpacity=".7" fontFamily={F.family} fontWeight={F.bodyWeight} fontStyle={F.style} letterSpacing={LETTER_SPACING.subtitle} {...fitProps(L.subtitle)}>
         {text.subtitle}
       </text>
+      {L.athlete && (
+        <text x={x} y={L.athlete.y} textAnchor={anchor} fontSize={L.athlete.size} fill={ink} fillOpacity=".85" fontFamily={F.family} fontWeight={F.bodyWeight} letterSpacing={LETTER_SPACING.subtitle} {...fitProps(L.athlete)}>
+          {L.athlete.text}
+        </text>
+      )}
     </>
   );
 }
@@ -202,7 +254,7 @@ export function StatsLayer({ m }: LayerProps) {
     );
   }
   const { W, U, pad, statsY: st } = L;
-  const k = S.statsScale;
+  const k = L.statsK;
   const colW = (W - 2 * pad) / stats.length;
   const centered = S.textAlign === 'center';
   const colX = (i: number) => pad + i * colW + (centered ? colW / 2 : 0);

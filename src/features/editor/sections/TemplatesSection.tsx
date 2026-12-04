@@ -25,6 +25,7 @@ export function TemplatesSection({ index, defaultOpen }: SectionProps) {
     useShallow(
       (s): ThumbContent => ({
         title: s.settings.title, subtitle: s.settings.subtitle, date: s.settings.date, coords: s.settings.coords,
+        athleteName: s.settings.athleteName, bibNumber: s.settings.bibNumber,
         statDistance: s.settings.statDistance, statTime: s.settings.statTime, statPace: s.settings.statPace,
         statElevation: s.settings.statElevation, showBranding: s.settings.showBranding,
       }),

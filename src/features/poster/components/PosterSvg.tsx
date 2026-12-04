@@ -16,7 +16,7 @@ interface Props {
  */
 export const PosterSvg = forwardRef<SVGSVGElement, Props>(function PosterSvg({ model: m, className }, ref) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const ids = useMemo<PosterIds>(() => ({ frameClip: `cp${uid}`, mapClip: `map${uid}`, glow: `glow${uid}`, bg: `bg${uid}` }), [uid]);
+  const ids = useMemo<PosterIds>(() => ({ frameClip: `cp${uid}`, mapClip: `map${uid}`, glow: `glow${uid}`, bg: `bg${uid}`, streetsFade: `fade${uid}` }), [uid]);
   const { W, H } = m.layout;
   const p = { m, ids };
   return (

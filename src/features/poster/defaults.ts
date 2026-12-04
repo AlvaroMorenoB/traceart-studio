@@ -15,6 +15,8 @@ export function createInitialSettings(preset: PresetRoute): PosterSettings {
     subtitle: preset.subtitle,
     date: preset.date,
     coords: formatCoords(preset.points[0]),
+    athleteName: '',
+    bibNumber: '',
     statDistance: true,
     statTime: true,
     statPace: true,

@@ -1,7 +1,8 @@
+import { boundingBox } from '@/features/route/geo';
 import { createProjector, projectRoute, type Box, type Framing } from '@/features/route/projection';
 import type { LatLon, RouteAnalysis } from '@/features/route/types';
 import { generateStreets } from '@/features/streets/generated';
-import type { StreetPaths, StreetWay } from '@/features/streets/types';
+import { STREETS_BBOX_PAD, type StreetPaths, type StreetWay } from '@/features/streets/types';
 import { inkFor } from '@/shared/lib/color';
 import { minMax } from '@/shared/lib/math';
 import type { TextMeasurer } from '@/shared/lib/text';
@@ -43,7 +44,17 @@ export function buildStreets(
     for (const way of osmWays) {
       (way.major ? major : minor).push(toPath(way.coords.map(([lon, lat]) => proj(lon, lat))));
     }
-    return { minor: minor.join(''), major: major.join('') };
+    // Zona con datos completos: el recuadro de la descarga, un poco hacia dentro.
+    const bb = boundingBox(points, STREETS_BBOX_PAD.ratio, STREETS_BBOX_PAD.min);
+    const inLat = (bb.north - bb.south) * 0.04;
+    const inLon = (bb.east - bb.west) * 0.04;
+    const coverage = [
+      proj(bb.west + inLon, bb.north - inLat),
+      proj(bb.east - inLon, bb.north - inLat),
+      proj(bb.east - inLon, bb.south + inLat),
+      proj(bb.west + inLon, bb.south + inLat),
+    ];
+    return { minor: minor.join(''), major: major.join(''), coverage };
   }
   return null;
 }
@@ -110,7 +121,7 @@ export function modelBasics(S: PosterSettings) {
 export function buildPosterModel({ settings: S, points, analysis, osmWays, measure }: PosterModelInput): PosterModel {
   const stats = activeStats(S, analysis);
   const hasStatsBar = S.showStats && stats.length > 0;
-  const layout = computeLayout({ settings: S, hasStatsBar, hasElevationData: !!analysis.ele, statsText: statsLine(stats), measure });
+  const layout = computeLayout({ settings: S, hasStatsBar, hasElevationData: !!analysis.ele, statsText: statsLine(stats), statsItems: stats, measure });
   const routePoints = projectRoute(points, layout.routeBox, Math.round(S.smoothing), framingOf(S));
   return {
     settings: S,

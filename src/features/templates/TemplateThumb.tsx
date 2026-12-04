@@ -12,7 +12,7 @@ import { thumbnailSmoothing, type ThumbnailData } from './thumbnail';
 /** Lo que la miniatura toma del diseño actual del usuario (sus textos y métricas). */
 export type ThumbContent = Pick<
   PosterSettings,
-  'title' | 'subtitle' | 'date' | 'coords' | 'statDistance' | 'statTime' | 'statPace' | 'statElevation' | 'showBranding'
+  'title' | 'subtitle' | 'date' | 'coords' | 'athleteName' | 'bibNumber' | 'statDistance' | 'statTime' | 'statPace' | 'statElevation' | 'showBranding'
 >;
 
 interface Props {

@@ -33,10 +33,10 @@ export function usePosterModel(): PosterModel {
   // Al cargar las fuentes web se vuelve a medir el texto con la fuente real.
   const fontsVersion = useFontsReady(FONT_PRELOAD);
   const layout = useMemo(
-    () => computeLayout({ settings: S, hasStatsBar, hasElevationData, statsText, measure: canvasMeasurer }),
+    () => computeLayout({ settings: S, hasStatsBar, hasElevationData, statsText, statsItems: stats, measure: canvasMeasurer }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
-      S.format, S.font, S.title, S.subtitle, S.date, S.coords, S.uppercase,
+      S.format, S.font, S.title, S.subtitle, S.date, S.coords, S.athleteName, S.bibNumber, S.uppercase,
       S.titleScale, S.subtitleScale, S.footerScale, S.textAlign, S.headerPosition,
       S.margin, S.frame, S.mapShape, S.showElevation, S.elevationScale, S.statsScale, S.statsStyle, S.titleTracking,
       S.showBranding, hasStatsBar, hasElevationData, statsText, fontsVersion,

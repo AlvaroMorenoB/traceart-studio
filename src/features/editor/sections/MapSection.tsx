@@ -1,7 +1,7 @@
 import { STREET_COLORS } from '@/features/poster/catalog/colors';
 import { STAT_DEFS } from '@/features/poster/stats';
 import type { BackgroundPattern, StreetsMode } from '@/features/poster/types';
-import { useStreetsStore } from '@/features/streets/store';
+import { MAX_ATTEMPTS, useStreetsStore } from '@/features/streets/store';
 import { AutoColorSwatches } from '@/shared/ui/ColorSwatches';
 import { Field, Section, Segmented, Slider, Toggle } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
@@ -23,6 +23,7 @@ function OsmStatus() {
   const route = useEditorStore((s) => s.route);
   const ways = useStreetsStore((s) => s.ways);
   const loading = useStreetsStore((s) => s.loading);
+  const attempt = useStreetsStore((s) => s.attempt);
   const error = useStreetsStore((s) => s.error);
   const load = useStreetsStore((s) => s.load);
   return (
@@ -30,7 +31,7 @@ function OsmStatus() {
       <div className="text-[11px] text-neutral-300 bg-neutral-800/80 border border-white/10 p-2.5 rounded-md flex items-center justify-between gap-2">
         <span className="flex items-center gap-2">
           <Icon name="map" size={14} />
-          {loading ? 'Descargando calles de OpenStreetMap…' : ways ? `Calles reales cargadas (${ways.length} vías)` : 'Listo para descargar'}
+          {loading ? (attempt > 1 ? `Reintentando (${attempt}/${MAX_ATTEMPTS})…` : 'Descargando calles de OpenStreetMap…') : ways ? `Calles reales cargadas (${ways.length} vías)` : 'Listo para descargar'}
         </span>
         {!loading && (
           <button

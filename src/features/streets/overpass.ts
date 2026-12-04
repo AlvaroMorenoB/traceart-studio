@@ -12,7 +12,8 @@ const ENDPOINTS = [
 ];
 const HIGHWAY_TYPES = 'motorway|trunk|primary|secondary|tertiary|residential|unclassified|pedestrian|cycleway|path';
 const MAJOR_RE = /motorway|trunk|primary|secondary/;
-const TIMEOUT_MS = 30000;
+/** Tiempo máximo por intento (el espejo de mail.ru corta él solo a los ~20 s). */
+const TIMEOUT_MS = 25000;
 
 interface OverpassElement {
   type: string;

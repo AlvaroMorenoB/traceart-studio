@@ -14,6 +14,20 @@ function useElapsedSeconds(since: number | null) {
   return since == null ? 0 : Math.max(0, Math.floor((now - since) / 1000));
 }
 
+/** true solo si `flag` lleva activo más de `delayMs` (evita parpadeos en cargas rápidas). */
+function useDelayedFlag(flag: boolean, delayMs: number) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!flag) {
+      setOn(false);
+      return;
+    }
+    const id = setTimeout(() => setOn(true), delayMs);
+    return () => clearTimeout(id);
+  }, [flag, delayMs]);
+  return flag && on;
+}
+
 /**
  * Capa sobre el póster que avisa de que el mapa de calles se está cargando
  * (o de que ha fallado), para que nadie se quede con el póster sin calles.
@@ -22,10 +36,11 @@ export function MapStatusOverlay() {
   const { loading, failed } = useMapStatus();
   const since = useStreetsStore((s) => s.loadingSince);
   const load = useStreetsStore((s) => s.load);
-  const points = useEditorStore((s) => s.route.points);
+  const route = useEditorStore((s) => s.route);
   const elapsed = useElapsedSeconds(loading ? since : null);
+  const showLoading = useDelayedFlag(loading, 300);
 
-  if (loading) {
+  if (showLoading) {
     return (
       <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/45 backdrop-blur-[3px] animate-[fadeIn_.25s_ease-out]">
         <div role="status" aria-live="polite" className="mx-4 w-full max-w-[300px] rounded-xl border border-white/10 bg-neutral-900/95 px-5 py-5 text-center shadow-2xl">
@@ -50,7 +65,7 @@ export function MapStatusOverlay() {
           <span>No se pudo cargar el mapa de calles.</span>
           <button
             type="button"
-            onClick={() => load(points, true)}
+            onClick={() => load(route, true)}
             className="flex items-center gap-1.5 rounded-md bg-[#ff5a47] px-2.5 py-1 font-medium text-white transition hover:bg-[#ff6f5e] cursor-pointer"
           >
             <Icon name="refresh" size={12} />

@@ -6,14 +6,15 @@ import { Section } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
 import { Icon } from '@/shared/ui/icons';
 import { useEditorStore } from '../store';
+import type { SectionProps } from './types';
 
-interface Props {
+interface Props extends SectionProps {
   svgRef: RefObject<SVGSVGElement>;
   width: number;
   height: number;
 }
 
-export function ExportSection({ svgRef, width, height }: Props) {
+export function ExportSection({ index, svgRef, width, height }: Props) {
   const title = useEditorStore((s) => s.settings.title);
   const notice = useEditorStore((s) => s.notice);
   const showNotice = useEditorStore((s) => s.showNotice);
@@ -36,7 +37,7 @@ export function ExportSection({ svgRef, width, height }: Props) {
   };
 
   return (
-    <Section index="6" title="Exportación">
+    <Section index={index} title="Exportación">
       {mapLoading && (
         <div className="flex items-center gap-2 text-[11px] text-amber-300 bg-amber-950/30 border border-amber-400/20 rounded-md p-2.5">
           <span className="h-3 w-3 shrink-0 rounded-full border-2 border-amber-300/30 border-t-amber-300 animate-spin" />

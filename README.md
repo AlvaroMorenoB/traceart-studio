@@ -11,6 +11,7 @@ npm install
 npm run dev        # servidor de desarrollo en http://localhost:5173
 npm run build      # comprueba tipos y genera /dist para producción
 npm run typecheck  # solo comprobación de tipos
+npm run build:streets  # vuelve a descargar las calles precargadas de las rutas de ejemplo
 ```
 
 `Version3-referencia.html` es la versión original en un único archivo; se conserva como referencia (se puede abrir en `http://localhost:5173/Version3-referencia.html` con el servidor de desarrollo).
@@ -84,7 +85,8 @@ GPX / ruta por defecto ─▶ editor/store (route + settings)
 | Un color / paleta / formato     | `src/features/poster/catalog/`                                        |
 | Una opción de diseño nueva      | Añádela a `PosterSettings` (`poster/types.ts`) y a `poster/defaults.ts`; dibújala en una capa de `poster/components/layers.tsx`; añade el control en una sección de `editor/sections/` |
 | Una métrica nueva en la barra   | `STAT_DEFS` en `src/features/poster/stats.ts`                         |
-| Una sección nueva en el panel   | Crea `editor/sections/MiSeccion.tsx` y añádela en `editor/Sidebar.tsx` |
+| Una sección nueva en el panel   | Crea `editor/sections/MiSeccion.tsx` y añádela a `SECTIONS` en `editor/Sidebar.tsx` (el orden de la lista es el del panel) |
+| Precargar el mapa de una ruta   | Añádela a `PRESETS` en `scripts/build-preset-streets.mjs`, ejecuta `npm run build:streets` y pon su `presetStreetsUrl` en la ruta |
 
 ### Próximas features previstas (dónde encajarían)
 

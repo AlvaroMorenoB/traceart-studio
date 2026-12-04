@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import type { TrackPoint } from '@/features/route/types';
+import type { Route, TrackPoint } from '@/features/route/types';
 import { fetchOsmStreets } from './overpass';
+import { fetchPresetStreets } from './preset';
 import type { StreetWay } from './types';
 
 interface StreetsState {
@@ -13,7 +14,8 @@ interface StreetsState {
   /** Momento (ms) en que empezó la descarga en curso. */
   loadingSince: number | null;
   error: string;
-  load: (points: TrackPoint[], force?: boolean) => Promise<void>;
+  /** Carga las calles de la ruta: del archivo precargado si existe, si no de OpenStreetMap. */
+  load: (route: Route, force?: boolean) => Promise<void>;
   reset: () => void;
 }
 
@@ -28,14 +30,19 @@ export const useStreetsStore = create<StreetsState>((set, get) => ({
   loadingSince: null,
   error: '',
 
-  async load(points, force = false) {
-    const key = routeKey(points);
+  async load(route, force = false) {
+    const key = routeKey(route.points);
     const s = get();
     if (!force && ((s.ways && s.waysKey === key) || (s.loading && s.requestKey === key))) return;
 
     set({ loading: true, loadingSince: Date.now(), error: '', requestKey: key });
     try {
-      const ways = await fetchOsmStreets(points);
+      let ways: StreetWay[] | null = null;
+      if (route.presetStreetsUrl) {
+        // Si el archivo precargado falla por lo que sea, seguimos con OpenStreetMap.
+        ways = await fetchPresetStreets(route.presetStreetsUrl).catch(() => null);
+      }
+      ways ??= await fetchOsmStreets(route.points);
       // Si mientras tanto se pidió otra ruta, descartamos este resultado.
       if (get().requestKey === key) set({ ways, waysKey: key });
     } catch {

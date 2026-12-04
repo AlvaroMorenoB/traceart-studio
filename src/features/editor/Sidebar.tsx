@@ -10,13 +10,16 @@ import { StyleSection } from './sections/StyleSection';
 import { TemplatesSection } from './sections/TemplatesSection';
 import { TextSection } from './sections/TextSection';
 
+/** Secciones del panel, en orden. La de exportación va siempre al final. */
+const SECTIONS = [GpxSection, TemplatesSection, TextSection, LayoutSection, StyleSection, MapSection];
+
 interface Props {
   svgRef: RefObject<SVGSVGElement>;
   posterWidth: number;
   posterHeight: number;
 }
 
-/** Panel lateral de controles. Para añadir una sección nueva, créala en ./sections y añádela aquí. */
+/** Panel lateral de controles. Para añadir una sección nueva, créala en ./sections y añádela a SECTIONS. */
 export function Sidebar({ svgRef, posterWidth, posterHeight }: Props) {
   return (
     <aside className="w-full lg:w-[385px] lg:shrink-0 lg:h-full lg:overflow-y-auto bg-neutral-900 border-b lg:border-b-0 lg:border-r border-white/10">
@@ -30,13 +33,11 @@ export function Sidebar({ svgRef, posterWidth, posterHeight }: Props) {
         <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-neutral-300">{APP_CONFIG.version}</span>
       </div>
 
-      <TemplatesSection />
-      <GpxSection />
-      <TextSection />
-      <LayoutSection />
-      <StyleSection />
-      <MapSection />
-      <ExportSection svgRef={svgRef} width={posterWidth} height={posterHeight} />
+      {/* El orden de SECTIONS es el orden del panel; la numeración se calcula sola. */}
+      {SECTIONS.map((Section, i) => (
+        <Section key={i} index={String(i + 1)} />
+      ))}
+      <ExportSection index={String(SECTIONS.length + 1)} svgRef={svgRef} width={posterWidth} height={posterHeight} />
     </aside>
   );
 }

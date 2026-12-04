@@ -28,7 +28,7 @@ const preset = getDefaultRoute();
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useEditorStore = create<EditorState>((set) => ({
-  route: { points: preset.points, fileName: preset.fileName },
+  route: { points: preset.points, fileName: preset.fileName, presetStreetsUrl: preset.presetStreetsUrl },
   settings: createInitialSettings(preset),
   activeTemplateId: DEFAULT_TEMPLATE_ID,
   error: '',
@@ -65,7 +65,7 @@ export const useEditorStore = create<EditorState>((set) => ({
     const def = getDefaultRoute();
     useStreetsStore.getState().reset();
     set((s) => ({
-      route: { points: def.points, fileName: def.fileName },
+      route: { points: def.points, fileName: def.fileName, presetStreetsUrl: def.presetStreetsUrl },
       error: '',
       settings: {
         ...s.settings,

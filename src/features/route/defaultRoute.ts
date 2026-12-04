@@ -7,6 +7,8 @@ export interface PresetRoute {
   title: string;
   subtitle: string;
   date: string;
+  /** Calles precargadas (generadas con `npm run build:streets`). */
+  presetStreetsUrl: string;
 }
 
 /**
@@ -35,5 +37,6 @@ export function getDefaultRoute(): PresetRoute {
     title: 'MEDIA MARATÓN DE MADRID',
     subtitle: 'MADRID • SPAIN',
     date: '22 MAR 2026',
+    presetStreetsUrl: `${import.meta.env.BASE_URL}data/streets/madrid-half-2026.json`,
   };
 }

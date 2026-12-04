@@ -4,6 +4,7 @@ import { AutoColorSwatches, ColorSwatches } from '@/shared/ui/ColorSwatches';
 import { Field, Section, Segmented, Slider } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
 import { useEditorStore } from '../store';
+import type { SectionProps } from './types';
 
 const COLOR_MODES: [RouteColorMode, string][] = [
   ['solid', 'Sólido'],
@@ -11,11 +12,11 @@ const COLOR_MODES: [RouteColorMode, string][] = [
   ['ele', 'Por Altitud'],
 ];
 
-export function StyleSection() {
+export function StyleSection({ index }: SectionProps) {
   const S = useEditorStore((s) => s.settings);
   const set = useEditorStore((s) => s.setSetting);
   return (
-    <Section index="4" title="Estilo visual y colores">
+    <Section index={index} title="Estilo visual y colores">
       <Field label="Color de fondo" group>
         <ColorSwatches colors={BACKGROUND_COLORS} value={S.background} onChange={(v) => set('background', v)} />
       </Field>

@@ -1,6 +1,7 @@
 import type { PosterSettings } from '@/features/poster/types';
 import { Field, inputClass, Section } from '@/shared/ui/controls';
 import { useEditorStore } from '../store';
+import type { SectionProps } from './types';
 
 type TextKey = keyof Pick<PosterSettings, 'title' | 'subtitle' | 'date' | 'coords'>;
 
@@ -18,9 +19,9 @@ function TextInput({ field, label, uppercase = true }: { field: TextKey; label: 
   );
 }
 
-export function TextSection() {
+export function TextSection({ index }: SectionProps) {
   return (
-    <Section index="2" title="Textos del póster">
+    <Section index={index} title="Textos del póster">
       <TextInput field="title" label="Título principal" />
       <TextInput field="subtitle" label="Subtítulo / ubicación" />
       <div className="grid grid-cols-2 gap-2">

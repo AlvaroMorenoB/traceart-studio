@@ -3,8 +3,9 @@ import { Icon } from '@/shared/ui/icons';
 import { Section } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
 import { useEditorStore } from '../store';
+import type { SectionProps } from './types';
 
-export function GpxSection() {
+export function GpxSection({ index }: SectionProps) {
   const route = useEditorStore((s) => s.route);
   const error = useEditorStore((s) => s.error);
   const loadGpx = useEditorStore((s) => s.loadGpx);
@@ -16,7 +17,7 @@ export function GpxSection() {
   };
 
   return (
-    <Section index="1" title="Archivo GPX">
+    <Section index={index} title="Archivo GPX">
       <label
         onDragOver={(e) => {
           e.preventDefault();

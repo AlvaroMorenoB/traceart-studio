@@ -16,6 +16,11 @@ export interface Route {
   points: TrackPoint[];
   /** Nombre que se muestra al usuario (archivo o ruta predeterminada). */
   fileName: string;
+  /**
+   * Solo rutas predeterminadas: archivo estático con las calles ya descargadas,
+   * para mostrar el mapa al instante sin consultar OpenStreetMap.
+   */
+  presetStreetsUrl?: string;
 }
 
 /** Métricas derivadas de una ruta. */

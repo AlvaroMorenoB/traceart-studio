@@ -7,6 +7,7 @@ import { Field, Section, Segmented, Slider, Toggle } from '@/shared/ui/controls'
 import { cx } from '@/shared/ui/cx';
 import { Icon } from '@/shared/ui/icons';
 import { useEditorStore } from '../store';
+import type { SectionProps } from './types';
 
 const STREET_MODES: [StreetsMode, string][] = [
   ['off', 'Sin calles'],
@@ -19,7 +20,7 @@ const PATTERNS: [BackgroundPattern, string][] = [
 ];
 
 function OsmStatus() {
-  const points = useEditorStore((s) => s.route.points);
+  const route = useEditorStore((s) => s.route);
   const ways = useStreetsStore((s) => s.ways);
   const loading = useStreetsStore((s) => s.loading);
   const error = useStreetsStore((s) => s.error);
@@ -34,7 +35,7 @@ function OsmStatus() {
         {!loading && (
           <button
             type="button"
-            onClick={() => load(points, true)}
+            onClick={() => load(route, true)}
             title="Recargar calles desde OpenStreetMap"
             className="p-1 rounded hover:bg-white/10 text-neutral-400 hover:text-white transition cursor-pointer"
           >
@@ -47,11 +48,11 @@ function OsmStatus() {
   );
 }
 
-export function MapSection() {
+export function MapSection({ index }: SectionProps) {
   const S = useEditorStore((s) => s.settings);
   const set = useEditorStore((s) => s.setSetting);
   return (
-    <Section index="5" title="Mapa, calles y métricas">
+    <Section index={index} title="Mapa, calles y métricas">
       <Field label="Calles de fondo (automáticas desde tu GPX)" group>
         <Segmented value={S.streets} options={STREET_MODES} onChange={(v) => set('streets', v)} />
       </Field>

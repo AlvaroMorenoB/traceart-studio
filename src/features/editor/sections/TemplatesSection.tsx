@@ -1,22 +1,51 @@
 import { useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { FONT_PRELOAD } from '@/features/poster/catalog/fonts';
+import { useStreetsStore } from '@/features/streets/store';
 import { TEMPLATES } from '@/features/templates/catalog';
-import { TemplateThumb } from '@/features/templates/TemplateThumb';
-import { buildThumbnailRoute } from '@/features/templates/thumbnail';
+import { TemplateThumb, type ThumbContent } from '@/features/templates/TemplateThumb';
+import { buildThumbnailData, thumbnailWays } from '@/features/templates/thumbnail';
+import { useFontsReady } from '@/shared/lib/useFontsReady';
 import { Section } from '@/shared/ui/controls';
 import { useEditorStore } from '../store';
 import type { SectionProps } from './types';
 
-export function TemplatesSection({ index }: SectionProps) {
+export function TemplatesSection({ index, defaultOpen }: SectionProps) {
   const points = useEditorStore((s) => s.route.points);
   const activeId = useEditorStore((s) => s.activeTemplateId);
   const applyTemplate = useEditorStore((s) => s.applyTemplate);
-  const thumbRoute = useMemo(() => buildThumbnailRoute(points), [points]);
+  const osmWays = useStreetsStore((s) => s.ways);
+  const fontsVersion = useFontsReady(FONT_PRELOAD);
+
+  const data = useMemo(() => buildThumbnailData(points), [points]);
+  const ways = useMemo(() => thumbnailWays(osmWays), [osmWays]);
+  // Solo los textos y métricas del usuario afectan a las miniaturas (no el resto de ajustes):
+  // nos suscribimos únicamente a ellos para no redibujar 16 pósters en cada cambio.
+  const content = useEditorStore(
+    useShallow(
+      (s): ThumbContent => ({
+        title: s.settings.title, subtitle: s.settings.subtitle, date: s.settings.date, coords: s.settings.coords,
+        statDistance: s.settings.statDistance, statTime: s.settings.statTime, statPace: s.settings.statPace,
+        statElevation: s.settings.statElevation, showBranding: s.settings.showBranding,
+      }),
+    ),
+  );
 
   return (
-    <Section index={index} title="Plantillas con vista previa">
+    <Section index={index} title="Plantillas" open={defaultOpen}>
+      <p className="text-[11px] text-neutral-500 -mt-1">Pulsa una para aplicarla; después puedes ajustar cualquier detalle.</p>
       <div className="grid grid-cols-3 gap-2">
         {TEMPLATES.map((t) => (
-          <TemplateThumb key={t.id} template={t} active={activeId === t.id} route={thumbRoute} onClick={() => applyTemplate(t)} />
+          <TemplateThumb
+            key={t.id}
+            template={t}
+            active={activeId === t.id}
+            content={content}
+            data={data}
+            ways={ways}
+            fontsVersion={fontsVersion}
+            onSelect={applyTemplate}
+          />
         ))}
       </div>
     </Section>

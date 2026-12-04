@@ -11,6 +11,18 @@ import interLatin400 from '@fontsource/inter/files/inter-latin-400-normal.woff2?
 import interLatinExt400 from '@fontsource/inter/files/inter-latin-ext-400-normal.woff2?url';
 import interLatin800 from '@fontsource/inter/files/inter-latin-800-normal.woff2?url';
 import interLatinExt800 from '@fontsource/inter/files/inter-latin-ext-800-normal.woff2?url';
+import bebasLatin400 from '@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2?url';
+import bebasLatinExt400 from '@fontsource/bebas-neue/files/bebas-neue-latin-ext-400-normal.woff2?url';
+import playfairLatin400 from '@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff2?url';
+import playfairLatinExt400 from '@fontsource/playfair-display/files/playfair-display-latin-ext-400-normal.woff2?url';
+import playfairLatin400i from '@fontsource/playfair-display/files/playfair-display-latin-400-italic.woff2?url';
+import playfairLatinExt400i from '@fontsource/playfair-display/files/playfair-display-latin-ext-400-italic.woff2?url';
+import playfairLatin700 from '@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff2?url';
+import playfairLatinExt700 from '@fontsource/playfair-display/files/playfair-display-latin-ext-700-normal.woff2?url';
+import spaceLatin400 from '@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2?url';
+import spaceLatinExt400 from '@fontsource/space-grotesk/files/space-grotesk-latin-ext-400-normal.woff2?url';
+import spaceLatin700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
+import spaceLatinExt700 from '@fontsource/space-grotesk/files/space-grotesk-latin-ext-700-normal.woff2?url';
 import oswaldLatin700 from '@fontsource/oswald/files/oswald-latin-700-normal.woff2?url';
 import oswaldLatinExt700 from '@fontsource/oswald/files/oswald-latin-ext-700-normal.woff2?url';
 
@@ -40,6 +52,16 @@ export const EMBEDDABLE_FACES: Record<string, EmbeddableFace[]> = {
   ],
   Inter: [...face('Inter', 400, 'normal', interLatin400, interLatinExt400), ...face('Inter', 800, 'normal', interLatin800, interLatinExt800)],
   Oswald: face('Oswald', 700, 'normal', oswaldLatin700, oswaldLatinExt700),
+  'Bebas Neue': face('Bebas Neue', 400, 'normal', bebasLatin400, bebasLatinExt400),
+  'Playfair Display': [
+    ...face('Playfair Display', 400, 'normal', playfairLatin400, playfairLatinExt400),
+    ...face('Playfair Display', 400, 'italic', playfairLatin400i, playfairLatinExt400i),
+    ...face('Playfair Display', 700, 'normal', playfairLatin700, playfairLatinExt700),
+  ],
+  'Space Grotesk': [
+    ...face('Space Grotesk', 400, 'normal', spaceLatin400, spaceLatinExt400),
+    ...face('Space Grotesk', 700, 'normal', spaceLatin700, spaceLatinExt700),
+  ],
 };
 
 const dataUrlCache = new Map<string, Promise<string>>();

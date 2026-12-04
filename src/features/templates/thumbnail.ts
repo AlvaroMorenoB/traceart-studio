@@ -1,23 +1,20 @@
-import { projectRoute } from '@/features/route/projection';
-import type { LatLon } from '@/features/route/types';
-import { toPath } from '@/shared/lib/svgPath';
+import { analyzeRoute } from '@/features/route/analyze';
+import type { RouteAnalysis, TrackPoint } from '@/features/route/types';
+import type { StreetWay } from '@/features/streets/types';
 
-export interface ThumbnailRoute {
-  path: string;
-  segments: [string, string, string, string][];
-  start: readonly [number, number];
-  end: readonly [number, number];
+/** Datos ligeros para dibujar las miniaturas de plantillas con el motor real del póster. */
+export interface ThumbnailData {
+  points: TrackPoint[];
+  analysis: RouteAnalysis;
 }
 
-/** Ruta simplificada (~85 puntos) proyectada en la caja de las miniaturas (90×120). */
-export function buildThumbnailRoute(route: readonly LatLon[]): ThumbnailRoute {
-  const step = Math.max(1, Math.floor(route.length / 85));
-  const sub = route.filter((_, i) => i % step === 0);
-  if (sub[sub.length - 1] !== route[route.length - 1]) sub.push(route[route.length - 1]);
-  const pts = projectRoute(sub, { x: 12, y: 23, w: 66, h: 68 }, 1, 0, 1);
-  const segments: ThumbnailRoute['segments'] = [];
-  for (let i = 1; i < pts.length; i++) {
-    segments.push([pts[i - 1][0].toFixed(1), pts[i - 1][1].toFixed(1), pts[i][0].toFixed(1), pts[i][1].toFixed(1)]);
-  }
-  return { path: toPath(pts), segments, start: pts[0], end: pts[pts.length - 1] };
+/** Ruta simplificada (~250 puntos): suficiente para una miniatura y muy barata de dibujar. */
+export function buildThumbnailData(route: readonly TrackPoint[]): ThumbnailData {
+  const step = Math.max(1, Math.floor(route.length / 250));
+  const points = route.filter((_, i) => i % step === 0);
+  if (points[points.length - 1] !== route[route.length - 1]) points.push(route[route.length - 1]);
+  return { points, analysis: analyzeRoute(points) };
 }
+
+/** En miniatura, las calles secundarias son ruido: dejamos solo las principales. */
+export const thumbnailWays = (ways: readonly StreetWay[] | null) => (ways ? ways.filter((w) => w.major) : null);

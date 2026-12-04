@@ -10,11 +10,23 @@ export interface Box {
 
 export type Projector = (lon: number, lat: number) => [number, number];
 
+/** Encuadre del recorrido dentro de su caja. */
+export interface Framing {
+  /** Rotación en grados. */
+  rotation?: number;
+  /** Tamaño (1 = encaja justo en la caja). */
+  zoom?: number;
+  /** Desplazamiento como fracción del ancho/alto de la caja. */
+  offsetX?: number;
+  offsetY?: number;
+}
+
 /**
  * Crea una proyección equirectangular que encaja los puntos en `box`,
- * con rotación (grados) y zoom.
+ * con rotación, tamaño y desplazamiento.
  */
-export function createProjector(p: readonly LatLon[], box: Box, rotDeg = 0, zoom = 1): Projector {
+export function createProjector(p: readonly LatLon[], box: Box, framing: Framing = {}): Projector {
+  const { rotation: rotDeg = 0, zoom = 1, offsetX = 0, offsetY = 0 } = framing;
   const k = Math.cos(((p.reduce((s, q) => s + q.lat, 0) / p.length) * Math.PI) / 180);
   const rad = (rotDeg * Math.PI) / 180;
   const cosR = Math.cos(rad);
@@ -34,8 +46,8 @@ export function createProjector(p: readonly LatLon[], box: Box, rotDeg = 0, zoom
   const cx = (x0 + x1) / 2;
   const cy = (y0 + y1) / 2;
   const scale = Math.min(box.w / (x1 - x0 || 1e-9), box.h / (y1 - y0 || 1e-9)) * zoom;
-  const boxCx = box.x + box.w / 2;
-  const boxCy = box.y + box.h / 2;
+  const boxCx = box.x + box.w / 2 + offsetX * box.w;
+  const boxCy = box.y + box.h / 2 + offsetY * box.h;
 
   return (lon, lat) => {
     const x = lon * k;
@@ -47,8 +59,8 @@ export function createProjector(p: readonly LatLon[], box: Box, rotDeg = 0, zoom
 }
 
 /** Proyecta la ruta y aplica suavizado por media móvil de ventana ±smoothW. */
-export function projectRoute(p: readonly LatLon[], box: Box, smoothW: number, rotDeg: number, zoom: number): Point[] {
-  const proj = createProjector(p, box, rotDeg, zoom);
+export function projectRoute(p: readonly LatLon[], box: Box, smoothW: number, framing: Framing = {}): Point[] {
+  const proj = createProjector(p, box, framing);
   const pts = p.map((q) => proj(q.lon, q.lat));
   if (!smoothW) return pts;
   return pts.map((pt, i) => {

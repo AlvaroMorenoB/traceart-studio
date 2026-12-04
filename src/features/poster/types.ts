@@ -5,6 +5,12 @@ import type { PaletteKey } from './catalog/colors';
 export type RouteColorMode = 'solid' | 'pace' | 'ele';
 export type StreetsMode = 'off' | 'osm' | 'gen';
 export type BackgroundPattern = 'topo' | 'grid';
+export type TextAlign = 'left' | 'center' | 'right';
+export type HeaderPosition = 'top' | 'bottom';
+export type MapShape = 'rect' | 'rounded' | 'circle';
+export type FrameStyle = 'none' | 'line' | 'double';
+export type RouteEffect = 'none' | 'glow' | 'outline';
+export type ElevationStyle = 'area' | 'line';
 /** Color hex o 'auto' (se calcula a partir del fondo). */
 export type AutoColor = string | 'auto';
 
@@ -13,41 +19,78 @@ export type AutoColor = string | 'auto';
  * Es serializable (JSON) para poder guardarlo, compartirlo o enviarlo a imprenta.
  */
 export interface PosterSettings {
-  // Textos
+  // --- Contenido
   title: string;
   subtitle: string;
   date: string;
   coords: string;
-  // Tipografía, formato y encuadre
+  /** Muestra los textos en mayúsculas (se guardan tal y como se escriben). */
+  uppercase: boolean;
+
+  // --- Tipografía y textos
   font: FontKey;
+  /** Escala del título (1 = tamaño por defecto). Siempre se limita para que quepa. */
+  titleScale: number;
+  subtitleScale: number;
+  /** Escala de la fecha, coordenadas y firma del pie. */
+  footerScale: number;
+  textAlign: TextAlign;
+  /** Título y subtítulo encima o debajo del mapa. */
+  headerPosition: HeaderPosition;
+  textColor: AutoColor;
+  /** Color propio del título ('auto' = el color de texto). */
+  titleColor: AutoColor;
+
+  // --- Formato y composición
   format: FormatKey;
-  rotation: number;
+  /** Escala de los márgenes (1 = normal). */
+  margin: number;
+  frame: FrameStyle;
+  mapShape: MapShape;
+
+  // --- Recorrido
+  /** Tamaño del recorrido dentro del mapa (1 = encaja justo). */
   zoom: number;
-  // Estilo
-  background: string;
+  /** Desplazamiento del recorrido (fracción del área del mapa, −0.5…0.5). */
+  offsetX: number;
+  offsetY: number;
+  rotation: number;
   routeColorMode: RouteColorMode;
   routeColor: string;
   palette: PaletteKey;
   lineWidth: number;
   smoothing: number;
-  textColor: AutoColor;
-  // Mapa y fondo
+  routeEffect: RouteEffect;
+  showMarkers: boolean;
+
+  // --- Fondo y calles
+  background: string;
   streets: StreetsMode;
   streetColor: AutoColor;
   streetOpacity: number;
+  /** Escala del grosor de las calles. */
+  streetWidth: number;
   showPattern: boolean;
   pattern: BackgroundPattern;
-  // Elementos
+
+  // --- Datos de la carrera
   showElevation: boolean;
-  showMarkers: boolean;
+  elevationStyle: ElevationStyle;
+  /** Escala de la altura del perfil de elevación. */
+  elevationScale: number;
   showStats: boolean;
+  statsScale: number;
   statDistance: boolean;
   statTime: boolean;
   statPace: boolean;
   statElevation: boolean;
-  // Marca
+
+  // --- Marca
   /** Firma "Hecho con Karta" en el pie (en el futuro, quitarla podría ser una opción de pago). */
   showBranding: boolean;
 }
 
 export type StatKey = 'statDistance' | 'statTime' | 'statPace' | 'statElevation';
+
+/** Ajustes de encuadre del recorrido (dependen de cada ruta, no del estilo). */
+export const FRAMING_KEYS = ['zoom', 'offsetX', 'offsetY', 'rotation'] as const satisfies readonly (keyof PosterSettings)[];

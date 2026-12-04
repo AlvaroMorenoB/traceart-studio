@@ -54,7 +54,8 @@ src/
     │   ├── catalog/      Catálogos: formatos, tipografías, colores, paletas
     │   ├── types.ts      PosterSettings: el diseño completo, serializable a JSON
     │   ├── layout.ts     Maquetación pura (posición de cada bloque)
-    │   ├── usePosterModel.ts  Calcula "qué dibujar" a partir del estado
+    │   ├── model.ts      Funciones puras: ajustes + ruta → qué dibujar (las usan póster y miniaturas)
+    │   ├── usePosterModel.ts  Lo mismo para el póster principal, con caché por partes
     │   └── components/   PosterSvg (capas) y PosterPreview (marco en pantalla)
     ├── templates/        Catálogo de plantillas y miniaturas
     ├── export/           Exportación SVG / PNG
@@ -86,8 +87,9 @@ GPX / ruta por defecto ─▶ editor/store (route + settings)
 
 | Quiero…                         | Dónde                                                                 |
 | ------------------------------- | --------------------------------------------------------------------- |
-| Una plantilla nueva             | `src/features/templates/catalog.ts` (usa un `id` estable)             |
+| Una plantilla nueva             | `src/features/templates/catalog.ts`: usa un `id` estable y cambia solo lo que difiera de `BASE`; su miniatura se genera sola con el motor real |
 | Un color / paleta / formato     | `src/features/poster/catalog/`                                        |
+| Una tipografía nueva            | Instala `@fontsource/<fuente>`, impórtala en `shared/fonts/load.ts`, añade sus archivos a `shared/fonts/embed.ts` y una entrada en `poster/catalog/fonts.ts` |
 | Una opción de diseño nueva      | Añádela a `PosterSettings` (`poster/types.ts`) y a `poster/defaults.ts`; dibújala en una capa de `poster/components/layers.tsx`; añade el control en una sección de `editor/sections/` |
 | Una métrica nueva en la barra   | `STAT_DEFS` en `src/features/poster/stats.ts`                         |
 | Una sección nueva en el panel   | Crea `editor/sections/MiSeccion.tsx` y añádela a `SECTIONS` en `editor/Sidebar.tsx` (el orden de la lista es el del panel) |

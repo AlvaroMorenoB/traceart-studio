@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { getDefaultRoute } from '@/features/route/defaultRoute';
 import { parseGpx } from '@/features/route/parseGpx';
 import type { Route } from '@/features/route/types';
-import { createInitialSettings } from '@/features/poster/defaults';
+import { createInitialSettings, DEFAULT_FRAMING } from '@/features/poster/defaults';
 import type { PosterSettings } from '@/features/poster/types';
 import { useStreetsStore } from '@/features/streets/store';
 import { DEFAULT_TEMPLATE_ID, type Template } from '@/features/templates/catalog';
@@ -18,6 +18,9 @@ interface EditorState {
   notice: string;
 
   setSetting: <K extends keyof PosterSettings>(key: K, value: PosterSettings[K]) => void;
+  setSettings: (patch: Partial<PosterSettings>) => void;
+  /** Devuelve el recorrido a su tamaño, posición y rotación originales. */
+  resetFraming: () => void;
   applyTemplate: (template: Template) => void;
   loadGpx: (text: string, fileName: string) => void;
   loadDefaultRoute: () => void;
@@ -35,11 +38,13 @@ export const useEditorStore = create<EditorState>((set) => ({
   notice: '',
 
   setSetting: (key, value) => set((s) => ({ settings: { ...s.settings, [key]: value } })),
+  setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+  resetFraming: () => set((s) => ({ settings: { ...s.settings, ...DEFAULT_FRAMING } })),
 
   applyTemplate: (template) =>
     set((s) => ({
       activeTemplateId: template.id,
-      settings: { ...s.settings, ...template.style, textColor: 'auto', streetColor: 'auto' },
+      settings: { ...s.settings, ...template.style },
     })),
 
   loadGpx: (text, fileName) => {
@@ -51,8 +56,9 @@ export const useEditorStore = create<EditorState>((set) => ({
         error: '',
         settings: {
           ...s.settings,
+          ...DEFAULT_FRAMING,
           coords: formatCoords(parsed.points[0]),
-          ...(parsed.name ? { title: parsed.name.toUpperCase() } : {}),
+          ...(parsed.name ? { title: parsed.name } : {}),
           ...(parsed.points[0].t ? { date: formatDate(parsed.points[0].t) } : {}),
         },
       }));
@@ -69,6 +75,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       error: '',
       settings: {
         ...s.settings,
+        ...DEFAULT_FRAMING,
         title: def.title,
         subtitle: def.subtitle,
         date: def.date,

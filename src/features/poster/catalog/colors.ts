@@ -14,7 +14,8 @@ export const ROUTE_COLORS: NamedColor[] = [
 ];
 
 export const TEXT_COLORS: NamedColor[] = [
-  ['Blanco', '#FFFFFF'], ['Negro', '#111111'], ['Oro', '#D4A537'], ['Coral', '#FF5A47'],
+  ['Blanco', '#FFFFFF'], ['Crema', '#F3F1EB'], ['Negro', '#111111'], ['Oro', '#D4A537'], ['Coral', '#FF5A47'],
+  ['Rojo suizo', '#E4002B'], ['Cian', '#22D3EE'], ['Verde neón', '#39FF14'],
 ];
 
 export const STREET_COLORS: NamedColor[] = [...ROUTE_COLORS.slice(0, 5), ['Gris', '#8A8F98']];
@@ -27,6 +28,8 @@ export const PALETTES = {
   'Neón': ['#22d3ee', '#a78bfa', '#f472b6', '#facc15'],
   'Atardecer': ['#fde68a', '#fb923c', '#db2777', '#6d28d9'],
   'Mono': ['#555555', '#999999', '#dddddd', '#ffffff'],
+  'Montaña': ['#52b788', '#b7e4c7', '#fefae0', '#ffb703'],
+  'Dorado': ['#7a5c1e', '#d4a537', '#f5d77a', '#fff8e1'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type PaletteKey = keyof typeof PALETTES;

@@ -3,18 +3,30 @@ import { LOGO } from '@/shared/brand/logo';
 import { fitText, type FittedText, type TextFont, type TextMeasurer } from '@/shared/lib/text';
 import { FONTS } from './catalog/fonts';
 import { FORMATS } from './catalog/formats';
-import type { PosterSettings } from './types';
+import type { MapShape, PosterSettings, TextAlign } from './types';
 
 /** Texto de la firma de marca en el pie del póster. */
 export const BRAND_LABEL = 'HECHO CON';
+
+/** Letter-spacing (px) de cada texto del póster. */
+export const LETTER_SPACING = { subtitle: 3, date: 3, coords: 2, brand: 2 } as const;
+
+/** Zona del mapa y su forma de recorte. */
+export type MapArea =
+  | { shape: 'rect'; x: number; y: number; w: number; h: number; r: number }
+  | { shape: 'circle'; cx: number; cy: number; r: number };
 
 /** Posiciones y tamaños de cada bloque del póster, en px del lienzo. */
 export interface PosterLayout {
   W: number;
   H: number;
+  /** Unidad de medida: el lado corto del póster. Todos los tamaños escalan con ella. */
+  U: number;
   pad: number;
   /** Ancho útil para textos (entre márgenes). */
   contentWidth: number;
+  /** Alineación horizontal de cabecera, elevación y estadísticas. */
+  align: { x: number; anchor: 'start' | 'middle' | 'end' };
   /** Textos ya ajustados para que nunca se salgan. */
   title: FittedText;
   subtitle: FittedText;
@@ -24,9 +36,14 @@ export interface PosterLayout {
   titleY: number;
   subtitleY: number;
   footerY: number;
-  /** Límite superior e inferior de la zona del mapa. */
+  footerSize: number;
+  /** Límites verticales de la zona del mapa. */
   mapTop: number;
   mapBottom: number;
+  /** Recorte del mapa (calles, recorrido y marcadores). */
+  mapArea: MapArea;
+  /** Marco decorativo: rectángulos a dibujar (0, 1 o 2). */
+  frameRects: { x: number; y: number; w: number; h: number }[];
   /** Zona de la barra de estadísticas (0 de alto si no se muestra). */
   statsY: number;
   statsHeight: number;
@@ -39,57 +56,96 @@ export interface PosterLayout {
   brand: { labelX: number; labelSize: number; logoX: number; logoY: number; logoHeight: number; width: number } | null;
 }
 
+export type LayoutSettings = Pick<
+  PosterSettings,
+  | 'format' | 'font' | 'title' | 'subtitle' | 'date' | 'coords' | 'uppercase'
+  | 'titleScale' | 'subtitleScale' | 'footerScale' | 'textAlign' | 'headerPosition'
+  | 'margin' | 'frame' | 'mapShape'
+  | 'showElevation' | 'elevationScale' | 'statsScale' | 'showBranding'
+>;
+
 interface LayoutInput {
-  settings: Pick<PosterSettings, 'format' | 'font' | 'title' | 'subtitle' | 'date' | 'coords' | 'showElevation' | 'showBranding'>;
+  settings: LayoutSettings;
   hasStatsBar: boolean;
   hasElevationData: boolean;
   /** Medidor de texto (inyectado para que el layout siga siendo una función pura). */
   measure: TextMeasurer;
 }
 
-/** Letter-spacing (px) de cada texto del póster. */
-export const LETTER_SPACING = { subtitle: 3, date: 3, coords: 2, brand: 2 } as const;
+/** Texto tal y como se dibuja (mayúsculas opcionales). */
+export const displayText = (text: string, uppercase: boolean) => (uppercase ? text.toUpperCase() : text);
+
+function alignment(align: TextAlign, W: number, pad: number): PosterLayout['align'] {
+  if (align === 'center') return { x: W / 2, anchor: 'middle' };
+  if (align === 'right') return { x: W - pad, anchor: 'end' };
+  return { x: pad, anchor: 'start' };
+}
+
+function mapAreaFor(shape: MapShape, W: number, pad: number, top: number, bottom: number, U: number): MapArea {
+  const h = Math.max(40, bottom - top);
+  if (shape === 'circle') {
+    const r = Math.min(W - 2 * pad, h) / 2;
+    return { shape: 'circle', cx: W / 2, cy: top + h / 2, r };
+  }
+  if (shape === 'rounded') return { shape: 'rect', x: pad, y: top, w: W - 2 * pad, h, r: U * 0.035 };
+  return { shape: 'rect', x: pad * 0.5, y: top, w: W - pad, h, r: 0 };
+}
+
+/** Caja donde encajar el recorrido según la forma del mapa. */
+function routeBoxFor(area: MapArea, W: number, pad: number, U: number): Box {
+  if (area.shape === 'circle') {
+    // Cuadrado inscrito con algo de aire para que la ruta no toque el borde del círculo.
+    const side = area.r * 2 * 0.68;
+    return { x: area.cx - side / 2, y: area.cy - side / 2, w: side, h: side };
+  }
+  // Rectángulo: la ruta se alinea con los márgenes del texto, con un poco de aire.
+  const inset = U * (area.r ? 0.04 : 12 / 900);
+  const x = pad + inset;
+  return { x, y: area.y + inset, w: W - 2 * x, h: Math.max(80, area.h - 2 * inset) };
+}
 
 /** Calcula la maqueta del póster. Función pura: mismo input → mismo layout. */
-export function computeLayout({ settings, hasStatsBar, hasElevationData, measure }: LayoutInput): PosterLayout {
-  const [W, H] = FORMATS[settings.format].size;
-  const F = FONTS[settings.font];
-  const pad = W * 0.08;
+export function computeLayout({ settings: S, hasStatsBar, hasElevationData, measure }: LayoutInput): PosterLayout {
+  const [W, H] = FORMATS[S.format].size;
+  const U = Math.min(W, H);
+  const F = FONTS[S.font];
+  const pad = U * 0.08 * S.margin;
   // Pequeño margen de seguridad para diferencias de render entre navegadores.
   const contentWidth = (W - 2 * pad) * 0.98;
+  const align = alignment(S.textAlign, W, pad);
+  const text = (t: string) => displayText(t, S.uppercase);
 
   const titleFont: TextFont = { family: F.family, weight: F.weight, style: 'normal' };
-  const subtitleFont: TextFont = { family: F.family, weight: 400, style: F.style };
-  const bodyFont: TextFont = { family: F.family, weight: 400, style: 'normal' };
+  const subtitleFont: TextFont = { family: F.family, weight: F.bodyWeight, style: F.style };
+  const bodyFont: TextFont = { family: F.family, weight: F.bodyWeight, style: 'normal' };
 
-  // --- Cabecera
-  const title = fitText(settings.title, measure, titleFont, {
+  // --- Cabecera (título + subtítulo)
+  const titleMax = F.maxSize * (U / 900) * S.titleScale;
+  const title = fitText(text(S.title), measure, titleFont, {
     maxWidth: contentWidth,
-    maxSize: F.maxSize * (W / 900),
-    minSize: W * 0.02,
+    maxSize: titleMax,
+    minSize: Math.min(titleMax, U * 0.02),
     letterSpacing: F.letterSpacing,
   });
-  // La posición vertical usa como mínimo un tamaño de referencia, para que un título
-  // muy largo (y por tanto pequeño) no descoloque el resto del póster.
-  const titleBlock = Math.max(title.size, F.maxSize * (W / 900) * 0.55);
-  const subtitleSize = W * 0.018;
-  const subtitle = fitText(settings.subtitle, measure, subtitleFont, {
+  // La altura de la cabecera usa un mínimo de referencia, para que un título muy largo
+  // (y por tanto pequeño) no descoloque el resto del póster.
+  const titleBlock = Math.max(title.size, titleMax * 0.55);
+  const subtitleNominal = U * 0.018 * S.subtitleScale;
+  const subtitle = fitText(text(S.subtitle), measure, subtitleFont, {
     maxWidth: contentWidth,
-    maxSize: subtitleSize,
-    minSize: W * 0.009,
+    maxSize: subtitleNominal,
+    minSize: Math.min(subtitleNominal, U * 0.009),
     letterSpacing: LETTER_SPACING.subtitle,
   });
-  const titleY = pad + titleBlock * 0.85;
-  const subtitleY = titleY + subtitleSize * 2.1;
-  const mapTop = subtitleY + subtitleSize * 1.4;
+  const headerHeight = titleBlock * 0.85 + subtitleNominal * 2.1 + subtitleNominal * 1.4;
 
   // --- Pie: fecha (izq.) · firma Karta (centro) · coordenadas (dcha.)
+  const footerSize = U * 0.016 * S.footerScale;
   const footerY = H - pad * 0.85;
-  const footerSize = W * 0.016;
   const footerTop = footerY - footerSize * 3.2;
 
   let brand: PosterLayout['brand'] = null;
-  if (settings.showBranding) {
+  if (S.showBranding) {
     const labelSize = footerSize * 0.62;
     const logoHeight = footerSize * 0.74;
     const labelW = measure(BRAND_LABEL, bodyFont, labelSize) + LETTER_SPACING.brand * BRAND_LABEL.length;
@@ -100,38 +156,56 @@ export function computeLayout({ settings, hasStatsBar, hasElevationData, measure
     brand = { labelX, labelSize, logoX: labelX + labelW + gap, logoY: footerY - logoHeight, logoHeight, width };
   }
   const sideWidth = brand ? contentWidth / 2 - brand.width / 2 - footerSize : contentWidth / 2 - footerSize;
-  const date = fitText(settings.date, measure, bodyFont, {
+  const date = fitText(text(S.date), measure, bodyFont, {
     maxWidth: sideWidth,
     maxSize: footerSize,
     minSize: footerSize * 0.55,
     letterSpacing: LETTER_SPACING.date,
   });
-  const coords = fitText(settings.coords, measure, bodyFont, {
+  const coords = fitText(S.coords, measure, bodyFont, {
     maxWidth: sideWidth,
     maxSize: footerSize * 0.9,
     minSize: footerSize * 0.5,
     letterSpacing: LETTER_SPACING.coords,
   });
 
-  // --- Cuerpo: estadísticas, elevación y mapa
-  const statsHeight = hasStatsBar ? W * 0.12 : 0;
+  // --- Bloques inferiores: estadísticas y elevación (de abajo arriba)
+  const statsHeight = hasStatsBar ? U * 0.12 * S.statsScale : 0;
   const statsY = footerTop - statsHeight;
-  const elevHeight = settings.showElevation && hasElevationData ? H * 0.082 : 0;
-  const elevY = statsY - (hasStatsBar ? W * 0.03 : 0) - elevHeight;
-  const mapBottom = elevY - (elevHeight ? W * 0.03 : W * 0.02);
+  const elevHeight = S.showElevation && hasElevationData ? H * 0.082 * S.elevationScale : 0;
+  const elevY = statsY - (hasStatsBar ? U * 0.03 : 0) - elevHeight;
+  const lowerTop = elevY - (elevHeight ? U * 0.03 : U * 0.02);
 
-  const routeBox: Box = {
-    x: pad + 12,
-    y: mapTop + 12,
-    w: W - 2 * pad - 24,
-    h: Math.max(80, mapBottom - mapTop - 24),
-  };
+  // --- Cabecera arriba o abajo, y el mapa ocupa el resto
+  let titleY: number, subtitleY: number, mapTop: number, mapBottom: number;
+  if (S.headerPosition === 'bottom') {
+    subtitleY = lowerTop - subtitleNominal * 0.9;
+    titleY = subtitleY - subtitleNominal * 2.1;
+    mapTop = pad * 0.75;
+    mapBottom = titleY - titleBlock * 0.85 - U * 0.035;
+  } else {
+    titleY = pad + titleBlock * 0.85;
+    subtitleY = titleY + subtitleNominal * 2.1;
+    mapTop = pad + headerHeight;
+    mapBottom = lowerTop;
+  }
+  const mapArea = mapAreaFor(S.mapShape, W, pad, mapTop, mapBottom, U);
+  const routeBox = routeBoxFor(mapArea, W, pad, U);
+
+  // --- Marco decorativo
+  const inset = pad * 0.45;
+  const frameRects: PosterLayout['frameRects'] = [];
+  if (S.frame !== 'none') frameRects.push({ x: inset, y: inset, w: W - 2 * inset, h: H - 2 * inset });
+  if (S.frame === 'double') {
+    const i2 = inset + U * 0.009;
+    frameRects.push({ x: i2, y: i2, w: W - 2 * i2, h: H - 2 * i2 });
+  }
 
   return {
-    W, H, pad, contentWidth,
+    W, H, U, pad, contentWidth, align,
     title, subtitle, date, coords,
-    titleY, subtitleY, footerY,
-    mapTop, mapBottom,
+    titleY, subtitleY, footerY, footerSize,
+    mapTop, mapBottom, mapArea, frameRects,
     statsY, statsHeight,
     elevY, elevHeight,
     routeBox,

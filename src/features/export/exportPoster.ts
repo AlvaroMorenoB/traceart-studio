@@ -2,14 +2,13 @@ import { buildEmbeddedFontCss, EMBEDDABLE_FACES } from '@/shared/fonts/embed';
 import { downloadBlob } from '@/shared/lib/download';
 import { slugify } from '@/shared/lib/format';
 
-/** Familias tipográficas usadas en el SVG que sabemos incrustar. */
+/** Familias tipográficas principales usadas en el SVG que sabemos incrustar. */
 function usedFontFamilies(svg: SVGSVGElement): string[] {
   const families = new Set<string>();
   svg.querySelectorAll('[font-family]').forEach((el) => {
-    for (const raw of (el.getAttribute('font-family') || '').split(',')) {
-      const name = raw.trim().replace(/^['"]|['"]$/g, '');
-      if (EMBEDDABLE_FACES[name]) families.add(name);
-    }
+    // Solo la primera familia: las demás son de respaldo y nunca se usan si esta está incrustada.
+    const first = (el.getAttribute('font-family') || '').split(',')[0].trim().replace(/^['"]|['"]$/g, '');
+    if (EMBEDDABLE_FACES[first]) families.add(first);
   });
   return [...families];
 }

@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+
+:root { color-scheme: dark; box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: #0b0d10; font-family: 'Inter', sans-serif; }
+
+summary::-webkit-details-marker { display: none; }
+details[open] summary svg { transform: rotate(180deg); }
+summary svg { transition: transform .2s; }
+
+input[type=range] { accent-color: #ff5a47; width: 100%; cursor: pointer; }
+input[type=color] { background: none; border: 0; padding: 0; width: 28px; height: 28px; cursor: pointer; }
+
+.grid-bg {
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Muestras de color (swatches) */
+.sw { width: 26px; height: 26px; border-radius: 999px; border: 2px solid transparent; outline: 1px solid rgba(255,255,255,.25); transition: transform .15s; cursor: pointer; }
+.sw:hover { transform: scale(1.12); }
+.sw.on { border-color: #0b0d10; outline: 2px solid #fff; }
+
+/* Scrollbar sutil para el panel lateral */
+aside::-webkit-scrollbar { width: 6px; }
+aside::-webkit-scrollbar-track { background: transparent; }
+aside::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+aside::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }

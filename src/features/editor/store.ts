@@ -1,0 +1,88 @@
+import { create } from 'zustand';
+import { getDefaultRoute } from '@/features/route/defaultRoute';
+import { parseGpx } from '@/features/route/parseGpx';
+import type { Route } from '@/features/route/types';
+import { createInitialSettings } from '@/features/poster/defaults';
+import type { PosterSettings } from '@/features/poster/types';
+import { useStreetsStore } from '@/features/streets/store';
+import { DEFAULT_TEMPLATE_ID, type Template } from '@/features/templates/catalog';
+import { formatCoords, formatDate } from '@/shared/lib/format';
+
+interface EditorState {
+  route: Route;
+  settings: PosterSettings;
+  activeTemplateId: string | null;
+  /** Error a mostrar en la sección de archivo GPX. */
+  error: string;
+  /** Mensaje temporal de confirmación (p. ej. tras una descarga). */
+  notice: string;
+
+  setSetting: <K extends keyof PosterSettings>(key: K, value: PosterSettings[K]) => void;
+  applyTemplate: (template: Template) => void;
+  loadGpx: (text: string, fileName: string) => void;
+  loadDefaultRoute: () => void;
+  showNotice: (message: string) => void;
+}
+
+const preset = getDefaultRoute();
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+export const useEditorStore = create<EditorState>((set) => ({
+  route: { points: preset.points, fileName: preset.fileName },
+  settings: createInitialSettings(preset),
+  activeTemplateId: DEFAULT_TEMPLATE_ID,
+  error: '',
+  notice: '',
+
+  setSetting: (key, value) => set((s) => ({ settings: { ...s.settings, [key]: value } })),
+
+  applyTemplate: (template) =>
+    set((s) => ({
+      activeTemplateId: template.id,
+      settings: { ...s.settings, ...template.style, textColor: 'auto', streetColor: 'auto' },
+    })),
+
+  loadGpx: (text, fileName) => {
+    try {
+      const parsed = parseGpx(text);
+      useStreetsStore.getState().reset();
+      set((s) => ({
+        route: { points: parsed.points, fileName },
+        error: '',
+        settings: {
+          ...s.settings,
+          coords: formatCoords(parsed.points[0]),
+          ...(parsed.name ? { title: parsed.name.toUpperCase() } : {}),
+          ...(parsed.points[0].t ? { date: formatDate(parsed.points[0].t) } : {}),
+        },
+      }));
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : String(e) });
+    }
+  },
+
+  loadDefaultRoute: () => {
+    const def = getDefaultRoute();
+    useStreetsStore.getState().reset();
+    set((s) => ({
+      route: { points: def.points, fileName: def.fileName },
+      error: '',
+      settings: {
+        ...s.settings,
+        title: def.title,
+        subtitle: def.subtitle,
+        date: def.date,
+        coords: formatCoords(def.points[0]),
+      },
+    }));
+  },
+
+  showNotice: (message) => {
+    clearTimeout(noticeTimer);
+    set({ notice: message });
+    noticeTimer = setTimeout(() => set({ notice: '' }), 3000);
+  },
+}));
+
+/** Atajo: lee un ajuste concreto del póster. */
+export const useSetting = <K extends keyof PosterSettings>(key: K) => useEditorStore((s) => s.settings[key]);

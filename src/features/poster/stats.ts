@@ -1,0 +1,25 @@
+import type { RouteAnalysis } from '@/features/route/types';
+import { formatDuration, formatPace } from '@/shared/lib/format';
+import type { PosterSettings, StatKey } from './types';
+
+export interface PosterStat {
+  key: StatKey;
+  label: string;
+  value: string;
+  unit: string;
+}
+
+/** Definición de cada métrica disponible en la barra de estadísticas. */
+export const STAT_DEFS: { key: StatKey; label: string; shortLabel: string; get: (a: RouteAnalysis) => [string, string] }[] = [
+  { key: 'statDistance', label: 'Distancia', shortLabel: 'Distancia', get: (a) => [a.km.toFixed(2), 'km'] },
+  { key: 'statTime', label: 'Tiempo', shortLabel: 'Tiempo', get: (a) => [formatDuration(a.time), ''] },
+  { key: 'statPace', label: 'Ritmo medio', shortLabel: 'Ritmo', get: (a) => [formatPace(a.pace), '/km'] },
+  { key: 'statElevation', label: 'Desnivel +', shortLabel: 'Desnivel', get: (a) => [a.ele ? String(Math.round(a.up)) : '—', 'm'] },
+];
+
+export function activeStats(settings: PosterSettings, analysis: RouteAnalysis): PosterStat[] {
+  return STAT_DEFS.filter((d) => settings[d.key]).map((d) => {
+    const [value, unit] = d.get(analysis);
+    return { key: d.key, label: d.label, value, unit };
+  });
+}

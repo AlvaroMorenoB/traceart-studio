@@ -4,11 +4,10 @@ import { PosterSvg } from '@/features/poster/components/PosterSvg';
 import { buildPosterModel } from '@/features/poster/model';
 import type { PosterSettings } from '@/features/poster/types';
 import type { StreetWay } from '@/features/streets/types';
-import { isLight } from '@/shared/lib/color';
 import { canvasMeasurer } from '@/shared/lib/text';
 import { cx } from '@/shared/ui/cx';
 import type { Template } from './catalog';
-import type { ThumbnailData } from './thumbnail';
+import { thumbnailSmoothing, type ThumbnailData } from './thumbnail';
 
 /** Lo que la miniatura toma del diseño actual del usuario (sus textos y métricas). */
 export type ThumbContent = Pick<
@@ -33,7 +32,12 @@ export const TemplateThumb = memo(function TemplateThumb({ template, active, con
   const model = useMemo(
     () =>
       buildPosterModel({
-        settings: { ...template.style, ...DEFAULT_FRAMING, ...content },
+        settings: {
+          ...template.style,
+          ...DEFAULT_FRAMING,
+          ...content,
+          smoothing: thumbnailSmoothing(template.style.smoothing, data.step),
+        },
         points: data.points,
         analysis: data.analysis,
         osmWays: ways,
@@ -42,7 +46,8 @@ export const TemplateThumb = memo(function TemplateThumb({ template, active, con
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [template, content, data, ways, fontsVersion],
   );
-  const bg = template.style.background;
+  const { W, H } = model.layout;
+  const portrait = H >= W;
 
   return (
     <button
@@ -50,18 +55,20 @@ export const TemplateThumb = memo(function TemplateThumb({ template, active, con
       onClick={() => onSelect(template)}
       title={`${template.name} — ${template.description}`}
       className={cx(
-        'group rounded-lg overflow-hidden border transition text-left cursor-pointer flex flex-col',
-        active ? 'border-white ring-2 ring-[#ff5a47]' : 'border-white/15 hover:border-white/50',
+        'group rounded-lg overflow-hidden border transition text-left cursor-pointer flex flex-col bg-[#17181b]',
+        active ? 'border-white ring-2 ring-[#ff5a47]' : 'border-white/10 hover:border-white/40',
       )}
-      style={{ background: bg }}
     >
-      <div className="w-full h-28 flex items-center justify-center p-1.5">
-        <PosterSvg model={model} />
+      {/* El póster con sus proporciones reales, "colgado" sobre una pared neutra como en la vista previa. */}
+      <div className="w-full h-32 flex items-center justify-center p-2">
+        <div
+          className="shadow-[0_4px_12px_rgba(0,0,0,0.55)] transition-transform group-hover:scale-[1.03]"
+          style={{ aspectRatio: `${W}/${H}`, height: portrait ? '100%' : 'auto', width: portrait ? 'auto' : '100%' }}
+        >
+          <PosterSvg model={model} />
+        </div>
       </div>
-      <div
-        className="px-2 py-1.5 text-[10px] font-medium leading-tight truncate border-t"
-        style={{ color: model.ink, borderColor: isLight(bg) ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)' }}
-      >
+      <div className="px-2 py-1.5 text-[10px] font-medium leading-tight truncate border-t border-white/5 text-neutral-300 group-hover:text-white">
         {template.name}
       </div>
     </button>

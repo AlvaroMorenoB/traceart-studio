@@ -81,6 +81,10 @@ export const TEMPLATES: Template[] = [
   tpl('night-map', 'Mapa Nocturno', 'carrera', 'El clásico: calles reales de noche y tu ruta en coral.', {
     font: 'cond', background: '#14171A', routeColor: '#FF5A47', lineWidth: 4, streets: 'osm', streetOpacity: 0.4,
   }),
+  tpl('blueprint', 'Blueprint', 'carrera', 'Azul oscuro y letras blancas, con cuadrícula de plano técnico.', {
+    font: 'tech', background: '#0B3A6B', textColor: '#FFFFFF', routeColor: '#FFFFFF', lineWidth: 3, showPattern: true,
+    pattern: 'grid', streets: 'osm', streetOpacity: 0.3, elevationStyle: 'line',
+  }),
   tpl('gallery', 'Galería', 'decoracion', 'Lámina de galería: papel cálido, mucho aire y letras espaciadas.', {
     format: 'A', font: 'light', background: '#F3EFE7', textColor: '#1D1D1F', routeColor: '#1D1D1F', lineWidth: 3.2,
     smoothing: 14, showMarkers: false, textAlign: 'center', headerPosition: 'bottom', titleScale: 0.8,

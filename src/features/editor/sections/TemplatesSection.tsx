@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { FONT_PRELOAD } from '@/features/poster/catalog/fonts';
 import { useStreetsStore } from '@/features/streets/store';
@@ -21,7 +21,7 @@ export function TemplatesSection({ index, defaultOpen }: SectionProps) {
   const ways = useMemo(() => thumbnailWays(osmWays), [osmWays]);
   // Solo los textos y métricas del usuario afectan a las miniaturas (no el resto de ajustes):
   // nos suscribimos únicamente a ellos para no redibujar 16 pósters en cada cambio.
-  const content = useEditorStore(
+  const liveContent = useEditorStore(
     useShallow(
       (s): ThumbContent => ({
         title: s.settings.title, subtitle: s.settings.subtitle, date: s.settings.date, coords: s.settings.coords,
@@ -30,6 +30,9 @@ export function TemplatesSection({ index, defaultOpen }: SectionProps) {
       }),
     ),
   );
+
+  // Las miniaturas se actualizan con prioridad baja: escribir el título no se nota más lento.
+  const content = useDeferredValue(liveContent);
 
   return (
     <Section index={index} title="Plantillas" open={defaultOpen}>

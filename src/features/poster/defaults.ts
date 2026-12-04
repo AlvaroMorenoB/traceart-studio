@@ -32,5 +32,6 @@ export function createInitialSettings(preset: PresetRoute): PosterSettings {
     statTime: true,
     statPace: true,
     statElevation: true,
+    showBranding: true,
   };
 }

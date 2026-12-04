@@ -18,3 +18,12 @@ export const FONTS = {
 } as const satisfies Record<string, PosterFont>;
 
 export type FontKey = keyof typeof FONTS;
+
+/** Fuentes a precargar para poder medir los textos del póster con precisión. */
+export const FONT_PRELOAD = [
+  '600 16px "Cormorant Garamond"',
+  'italic 600 16px "Cormorant Garamond"',
+  '400 16px "Inter"',
+  '800 16px "Inter"',
+  '700 16px "Oswald"',
+];

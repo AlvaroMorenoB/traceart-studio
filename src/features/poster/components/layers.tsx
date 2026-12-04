@@ -1,4 +1,11 @@
+import { BRAND_ACCENT, LOGO } from '@/shared/brand/logo';
+import { BRAND_LABEL, LETTER_SPACING } from '../layout';
 import type { PosterModel } from '../usePosterModel';
+import type { FittedText } from '@/shared/lib/text';
+
+/** Si el texto no cabe ni al tamaño mínimo, el SVG lo comprime al ancho disponible. */
+const fitProps = (fit: FittedText) =>
+  fit.textLength ? { textLength: fit.textLength, lengthAdjust: 'spacingAndGlyphs' as const } : {};
 
 /** Capas del póster. Cada una recibe el modelo completo y dibuja su parte. */
 type LayerProps = { m: PosterModel };
@@ -36,10 +43,10 @@ export function HeaderLayer({ m }: LayerProps) {
   const { settings: S, layout: L, font: F, ink } = m;
   return (
     <>
-      <text x={L.pad} y={L.titleY} fontSize={L.titleSize} fill={ink} fontFamily={F.family} fontWeight={F.weight} letterSpacing={F.letterSpacing}>
+      <text x={L.pad} y={L.titleY} fontSize={L.title.size} fill={ink} fontFamily={F.family} fontWeight={F.weight} letterSpacing={F.letterSpacing} {...fitProps(L.title)}>
         {S.title}
       </text>
-      <text x={L.pad} y={L.subtitleY} fontSize={L.subtitleSize} fill={ink} fillOpacity=".7" fontFamily={F.family} fontStyle={F.style} letterSpacing="3">
+      <text x={L.pad} y={L.subtitleY} fontSize={L.subtitle.size} fill={ink} fillOpacity=".7" fontFamily={F.family} fontStyle={F.style} letterSpacing={LETTER_SPACING.subtitle} {...fitProps(L.subtitle)}>
         {S.subtitle}
       </text>
     </>
@@ -113,12 +120,31 @@ export function FooterLayer({ m }: LayerProps) {
   const { settings: S, layout: L, font: F, ink } = m;
   return (
     <>
-      <text x={L.pad} y={L.footerY} fontSize={L.footerSize} fill={ink} fontFamily={F.family} letterSpacing={3} fillOpacity={0.75}>
+      <text x={L.pad} y={L.footerY} fontSize={L.date.size} fill={ink} fontFamily={F.family} letterSpacing={LETTER_SPACING.date} fillOpacity={0.75} {...fitProps(L.date)}>
         {S.date}
       </text>
-      <text x={L.W - L.pad} y={L.footerY} fontSize={L.footerSize * 0.9} fill={ink} fontFamily={F.family} letterSpacing={2} fillOpacity={0.55} textAnchor="end">
+      <text x={L.W - L.pad} y={L.footerY} fontSize={L.coords.size} fill={ink} fontFamily={F.family} letterSpacing={LETTER_SPACING.coords} fillOpacity={0.55} textAnchor="end" {...fitProps(L.coords)}>
         {S.coords}
       </text>
     </>
+  );
+}
+
+/** Firma "Hecho con Karta" centrada en el pie. */
+export function BrandLayer({ m }: LayerProps) {
+  const { layout: L, font: F, ink } = m;
+  const b = L.brand;
+  if (!b) return null;
+  const scale = b.logoHeight / LOGO.height;
+  return (
+    <g>
+      <text x={b.labelX} y={L.footerY} fontSize={b.labelSize} fill={ink} fillOpacity={0.5} fontFamily={F.family} letterSpacing={LETTER_SPACING.brand}>
+        {BRAND_LABEL}
+      </text>
+      <g transform={`translate(${b.logoX} ${b.logoY}) scale(${scale})`}>
+        <path d={LOGO.ink} fill={ink} fillOpacity={0.8} fillRule="evenodd" />
+        <path d={LOGO.accent} fill={BRAND_ACCENT} fillRule="evenodd" />
+      </g>
+    </g>
   );
 }

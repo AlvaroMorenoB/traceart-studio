@@ -1,4 +1,6 @@
-# TraceArt Studio
+# Karta
+
+*(antes TraceArt Studio)*
 
 Editor de pósters de carreras: subes un `.gpx` y diseñas tu lámina (plantillas, colores, calles reales de OpenStreetMap, perfil de elevación, estadísticas) y la exportas en PNG o SVG.
 
@@ -12,6 +14,13 @@ npm run typecheck  # solo comprobación de tipos
 ```
 
 `Version3-referencia.html` es la versión original en un único archivo; se conserva como referencia (se puede abrir en `http://localhost:5173/Version3-referencia.html` con el servidor de desarrollo).
+
+## Marca
+
+- Originales en `public/brand/` (`karta-symbol.png`, `karta-wordmark.png`, `karta-logo.png`) y favicon en `public/favicon.svg`.
+- Versiones vectoriales en `src/shared/brand/logo.ts` (`SYMBOL`, `LOGO`, `WORDMARK`) y componente `BrandLogo` para la interfaz.
+- Coral de marca: `#FF5A47`. Tinta: `#0B0D10`.
+- Cada póster lleva en el pie la firma "Hecho con Karta" (`showBranding` en `PosterSettings`; capa `BrandLayer`).
 
 ## Stack
 

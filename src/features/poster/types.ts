@@ -45,6 +45,9 @@ export interface PosterSettings {
   statTime: boolean;
   statPace: boolean;
   statElevation: boolean;
+  // Marca
+  /** Firma "Hecho con Karta" en el pie (en el futuro, quitarla podría ser una opción de pago). */
+  showBranding: boolean;
 }
 
 export type StatKey = 'statDistance' | 'statTime' | 'statPace' | 'statElevation';

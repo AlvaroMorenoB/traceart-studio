@@ -10,6 +10,8 @@ interface StreetsState {
   /** Clave de la ruta que se está descargando (o se descargó por última vez). */
   requestKey: string;
   loading: boolean;
+  /** Momento (ms) en que empezó la descarga en curso. */
+  loadingSince: number | null;
   error: string;
   load: (points: TrackPoint[], force?: boolean) => Promise<void>;
   reset: () => void;
@@ -23,6 +25,7 @@ export const useStreetsStore = create<StreetsState>((set, get) => ({
   waysKey: '',
   requestKey: '',
   loading: false,
+  loadingSince: null,
   error: '',
 
   async load(points, force = false) {
@@ -30,7 +33,7 @@ export const useStreetsStore = create<StreetsState>((set, get) => ({
     const s = get();
     if (!force && ((s.ways && s.waysKey === key) || (s.loading && s.requestKey === key))) return;
 
-    set({ loading: true, error: '', requestKey: key });
+    set({ loading: true, loadingSince: Date.now(), error: '', requestKey: key });
     try {
       const ways = await fetchOsmStreets(points);
       // Si mientras tanto se pidió otra ruta, descartamos este resultado.
@@ -39,9 +42,9 @@ export const useStreetsStore = create<StreetsState>((set, get) => ({
       if (get().requestKey === key)
         set({ error: 'No se pudieron cargar las calles de OpenStreetMap. Pulsa reintentar o revisa tu conexión.' });
     } finally {
-      if (get().requestKey === key) set({ loading: false });
+      if (get().requestKey === key) set({ loading: false, loadingSince: null });
     }
   },
 
-  reset: () => set({ ways: null, waysKey: '', requestKey: '', loading: false, error: '' }),
+  reset: () => set({ ways: null, waysKey: '', requestKey: '', loading: false, loadingSince: null, error: '' }),
 }));

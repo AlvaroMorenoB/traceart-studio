@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import type { PosterModel } from '../usePosterModel';
+import { MapStatusOverlay } from '@/features/streets/MapStatusOverlay';
 import { PosterSvg } from './PosterSvg';
 
 interface Props {
@@ -20,6 +21,7 @@ export function PosterPreview({ model, svgRef }: Props) {
         style={{ background: '#f7f5f0', padding: 'clamp(10px,1.8vw,24px)', boxShadow: '0 30px 80px rgba(0,0,0,.65),0 4px 14px rgba(0,0,0,.5)' }}
       >
         <div
+          className="relative"
           style={{
             aspectRatio: `${W}/${H}`,
             height: 'min(84vh, 960px)',
@@ -30,6 +32,7 @@ export function PosterPreview({ model, svgRef }: Props) {
           }}
         >
           <PosterSvg ref={svgRef} model={model} />
+          <MapStatusOverlay />
         </div>
       </div>
     </main>

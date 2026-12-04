@@ -7,9 +7,11 @@ import { useStreetsStore } from '@/features/streets/store';
 import type { StreetPaths } from '@/features/streets/types';
 import { inkFor } from '@/shared/lib/color';
 import { minMax } from '@/shared/lib/math';
+import { canvasMeasurer } from '@/shared/lib/text';
+import { useFontsReady } from '@/shared/lib/useFontsReady';
 import { toPath } from '@/shared/lib/svgPath';
 import { gridPaths, topoPaths } from './backgrounds';
-import { FONTS } from './catalog/fonts';
+import { FONT_PRELOAD, FONTS } from './catalog/fonts';
 import { computeLayout } from './layout';
 import { segmentColors } from './routeColors';
 import { activeStats } from './stats';
@@ -28,11 +30,17 @@ export function usePosterModel() {
   const hasStatsBar = S.showStats && stats.length > 0;
   const hasElevationData = !!analysis.ele;
 
+  // Al cargar las fuentes web se vuelve a medir el texto con la fuente real.
+  const fontsVersion = useFontsReady(FONT_PRELOAD);
   const layout = useMemo(
-    () => computeLayout({ settings: S, hasStatsBar, hasElevationData }),
-    [S.format, S.font, S.title, S.showElevation, hasStatsBar, hasElevationData],
+    () => computeLayout({ settings: S, hasStatsBar, hasElevationData, measure: canvasMeasurer }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [S.format, S.font, S.title, S.subtitle, S.date, S.coords, S.showElevation, S.showBranding, hasStatsBar, hasElevationData, fontsVersion],
   );
-  const { W, H, pad, routeBox } = layout;
+  const { W, H, pad } = layout;
+  const rb = layout.routeBox;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const routeBox = useMemo(() => rb, [rb.x, rb.y, rb.w, rb.h]);
 
   const font = FONTS[S.font];
   const ink = S.textColor === 'auto' ? inkFor(S.background) : S.textColor;
@@ -79,7 +87,7 @@ export function usePosterModel() {
     const Y = (v: number) => ey + eh - 4 - ((v - mn) / (mx - mn || 1)) * (eh - 22);
     const line = toPath(e.map((v, i) => [X(i), Y(v)] as const));
     return { line, area: line + `L${W - pad} ${ey + eh}L${pad} ${ey + eh}Z`, min: mn, max: mx };
-  }, [analysis, layout, pad, W]);
+  }, [analysis, layout.elevY, layout.elevHeight, pad, W]);
 
   return { settings: S, layout, font, ink, routePoints, routePath, colors, streets, pattern, elevation, stats, hasStatsBar };
 }

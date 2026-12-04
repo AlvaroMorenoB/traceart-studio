@@ -1,5 +1,7 @@
 import type { RefObject } from 'react';
 import { APP_CONFIG } from '@/app/config';
+import { BrandLogo } from '@/shared/brand/BrandLogo';
+import { LOGO } from '@/shared/brand/logo';
 import { ExportSection } from './sections/ExportSection';
 import { GpxSection } from './sections/GpxSection';
 import { LayoutSection } from './sections/LayoutSection';
@@ -20,10 +22,10 @@ export function Sidebar({ svgRef, posterWidth, posterHeight }: Props) {
     <aside className="w-full lg:w-[385px] lg:shrink-0 lg:h-full lg:overflow-y-auto bg-neutral-900 border-b lg:border-b-0 lg:border-r border-white/10">
       <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between sticky top-0 z-10 bg-neutral-900/95 backdrop-blur">
         <div>
-          <div className="text-lg font-semibold tracking-tight text-white">
-            {APP_CONFIG.name} <span className="text-[#ff5a47]">{APP_CONFIG.nameAccent}</span>
-          </div>
-          <div className="text-xs text-neutral-500 mt-0.5">{APP_CONFIG.tagline}</div>
+          <h1 className="text-white">
+            <BrandLogo logo={LOGO} height={22} ink="#ffffff" title={APP_CONFIG.name} />
+          </h1>
+          <div className="text-xs text-neutral-500 mt-1.5">{APP_CONFIG.tagline}</div>
         </div>
         <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-neutral-300">{APP_CONFIG.version}</span>
       </div>

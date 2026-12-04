@@ -1,7 +1,7 @@
 import type { PosterSettings } from '@/features/poster/types';
 
 /** Parte del diseño que una plantilla puede fijar (los textos nunca). */
-export type TemplateStyle = Omit<PosterSettings, 'title' | 'subtitle' | 'date' | 'coords' | 'format' | 'statDistance' | 'statTime' | 'statPace' | 'statElevation' | 'textColor' | 'streetColor'> &
+export type TemplateStyle = Omit<PosterSettings, 'title' | 'subtitle' | 'date' | 'coords' | 'format' | 'statDistance' | 'statTime' | 'statPace' | 'statElevation' | 'textColor' | 'streetColor' | 'showBranding'> &
   Partial<Pick<PosterSettings, 'format'>>;
 
 export interface Template {

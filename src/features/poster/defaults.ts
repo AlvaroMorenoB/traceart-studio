@@ -1,4 +1,5 @@
 import { formatCoords } from '@/shared/lib/format';
+import { routeCenter } from '@/features/route/privacy';
 import type { PresetRoute } from '@/features/route/defaultRoute';
 import { DEFAULT_TEMPLATE_ID, getTemplate } from '@/features/templates/catalog';
 import type { PosterSettings } from './types';
@@ -14,7 +15,7 @@ export function createInitialSettings(preset: PresetRoute): PosterSettings {
     title: preset.title,
     subtitle: preset.subtitle,
     date: preset.date,
-    coords: formatCoords(preset.points[0]),
+    coords: formatCoords(routeCenter(preset.points)),
     athleteName: '',
     bibNumber: '',
     statDistance: true,

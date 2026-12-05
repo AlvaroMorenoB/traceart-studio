@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useEditorStore } from '@/features/editor/store';
 import { analyzeRoute } from '@/features/route/analyze';
+import { visibleRange } from '@/features/route/privacy';
 import { projectRoute } from '@/features/route/projection';
 import { useStreetsStore } from '@/features/streets/store';
 import { canvasMeasurer } from '@/shared/lib/text';
@@ -23,8 +24,15 @@ export function usePosterModel(): PosterModel {
   const S = useEditorStore((s) => s.settings);
   const points = useEditorStore((s) => s.route.points);
   const osmWays = useStreetsStore((s) => s.ways);
+  const privacyTrim = useEditorStore((s) => s.privacyTrim);
 
   const analysis = useMemo(() => analyzeRoute(points), [points]);
+  // Tramo dibujado: sin el inicio y el final si el usuario los oculta. Las estadísticas usan la ruta completa.
+  const range = useMemo(() => visibleRange(analysis.cum, privacyTrim), [analysis, privacyTrim]);
+  const visible = useMemo(
+    () => (range.from === 0 && range.to === points.length ? points : points.slice(range.from, range.to)),
+    [points, range],
+  );
   const stats = activeStats(S, analysis);
   const hasStatsBar = S.showStats && stats.length > 0;
   const hasElevationData = !!analysis.ele;
@@ -51,20 +59,23 @@ export function usePosterModel(): PosterModel {
   const framing = useMemo(() => framingOf(S), [S.rotation, S.zoom, S.offsetX, S.offsetY]);
 
   const routePoints = useMemo(
-    () => projectRoute(points, routeBox, Math.round(S.smoothing), framing),
-    [points, routeBox, S.smoothing, framing],
+    () => projectRoute(visible, routeBox, Math.round(S.smoothing), framing),
+    [visible, routeBox, S.smoothing, framing],
   );
   const routePath = useMemo(() => toPath(routePoints), [routePoints]);
 
   const colors = useMemo(
-    () => (S.routeColorMode === 'solid' ? null : segmentColors(analysis, S.routeColorMode, S.palette)),
-    [analysis, S.routeColorMode, S.palette],
+    () => {
+      if (S.routeColorMode === 'solid') return null;
+      return segmentColors(analysis, S.routeColorMode, S.palette)?.slice(range.from, range.to - 1) ?? null;
+    },
+    [analysis, range, S.routeColorMode, S.palette],
   );
 
   const streets = useMemo(
-    () => buildStreets(S, points, osmWays, routeBox, layout.W, layout.H),
+    () => buildStreets(S, points, osmWays, routeBox, layout.W, layout.H, visible),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [S.streets, osmWays, points, routeBox, layout.W, layout.H, framing],
+    [S.streets, osmWays, points, visible, routeBox, layout.W, layout.H, framing],
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const pattern = useMemo(() => buildPattern(S, layout), [S.showPattern, S.pattern, layout.W, layout.H, layout.pad]);

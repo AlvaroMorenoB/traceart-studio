@@ -1,15 +1,24 @@
 import { useState } from 'react';
 import { Icon } from '@/shared/ui/icons';
-import { Section } from '@/shared/ui/controls';
+import { PRIVACY_TRIM_OPTIONS, type PrivacyTrim } from '@/features/route/privacy';
+import { Field, Section, Segmented } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
 import { useEditorStore } from '../store';
 import type { SectionProps } from './types';
+
+const COARSE_POINTER = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+const TRIM_OPTIONS = PRIVACY_TRIM_OPTIONS.map(
+  (m) => [`${m}` as `${PrivacyTrim}`, m === 0 ? 'No' : m < 1000 ? `${m} m` : `${m / 1000} km`] as const,
+);
 
 export function GpxSection({ index, defaultOpen }: SectionProps) {
   const route = useEditorStore((s) => s.route);
   const error = useEditorStore((s) => s.error);
   const loadGpx = useEditorStore((s) => s.loadGpx);
   const loadDefaultRoute = useEditorStore((s) => s.loadDefaultRoute);
+  const privacyTrim = useEditorStore((s) => s.privacyTrim);
+  const setPrivacyTrim = useEditorStore((s) => s.setPrivacyTrim);
   const [drag, setDrag] = useState(false);
 
   const onFile = async (f?: File) => {
@@ -42,7 +51,9 @@ export function GpxSection({ index, defaultOpen }: SectionProps) {
         <span className="text-[11px] text-neutral-500">Strava · Garmin · Adidas Running · Coros</span>
         <input
           type="file"
-          accept=".gpx,.xml"
+          // En móviles el filtro por extensión deja los .gpx en gris (iOS y algunos Android no
+          // conocen el tipo), así que allí no se filtra: el parser avisa si el archivo no es GPX.
+          accept={COARSE_POINTER ? undefined : '.gpx,.xml'}
           className="hidden"
           onChange={(e) => {
             onFile(e.target.files?.[0]);
@@ -62,6 +73,16 @@ export function GpxSection({ index, defaultOpen }: SectionProps) {
       <div className="text-[11px] text-neutral-500 break-all">
         {route.fileName} · {route.points.length} puntos GPS
       </div>
+      <Field label="Privacidad · ocultar el inicio y el final" group>
+        <Segmented<`${PrivacyTrim}`>
+          value={`${privacyTrim}`}
+          options={TRIM_OPTIONS}
+          onChange={(v) => setPrivacyTrim(Number(v) as PrivacyTrim)}
+        />
+      </Field>
+      <p className="text-[11px] text-neutral-500 -mt-2">
+        Si sales de casa, oculta los primeros y últimos metros para que tu póster no muestre dónde vives. Los datos de la carrera no cambian.
+      </p>
     </Section>
   );
 }

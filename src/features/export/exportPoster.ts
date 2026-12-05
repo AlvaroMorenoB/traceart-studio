@@ -1,5 +1,7 @@
 import { buildEmbeddedFontCss, EMBEDDABLE_FACES } from '@/shared/fonts/embed';
+import { exportScale, PRINT_DPI, type ExportSizeKey } from '@/features/poster/catalog/formats';
 import { downloadBlob } from '@/shared/lib/download';
+import { setPngDpi } from '@/shared/lib/pngDpi';
 import { slugify } from '@/shared/lib/format';
 
 /** Familias tipográficas principales usadas en el SVG que sabemos incrustar. */
@@ -33,8 +35,19 @@ export async function serializeSvg(svg: SVGSVGElement, width: number, height: nu
   return '<?xml version="1.0" encoding="UTF-8"?>' + new XMLSerializer().serializeToString(clone);
 }
 
+/** Área máxima de un canvas en Safari de iPhone/iPad (más grande sale en blanco o falla). */
+const IOS_MAX_CANVAS_AREA = 16_777_216;
+
+const isIOS = () =>
+  /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const TOO_BIG = 'Este tamaño es demasiado grande para este dispositivo. Descárgalo desde un ordenador o elige un tamaño menor.';
+
 /** Rasteriza el SVG del póster a PNG a la escala indicada. */
 export async function renderPng(svg: SVGSVGElement, width: number, height: number, scale: number): Promise<Blob> {
+  const outW = Math.round(width * scale);
+  const outH = Math.round(height * scale);
+  if (isIOS() && outW * outH > IOS_MAX_CANVAS_AREA) throw Error(TOO_BIG);
   const source = await serializeSvg(svg, width, height);
   const url = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }));
   try {
@@ -46,11 +59,13 @@ export async function renderPng(svg: SVGSVGElement, width: number, height: numbe
     // Margen para que el navegador termine de aplicar las fuentes incrustadas (Safari).
     await new Promise((r) => setTimeout(r, 60));
     const canvas = document.createElement('canvas');
-    canvas.width = width * scale;
-    canvas.height = height * scale;
-    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw Error(TOO_BIG);
+    ctx.drawImage(img, 0, 0, outW, outH);
     return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(Error('Error al generar el PNG.'))), 'image/png'),
+      canvas.toBlob((b) => (b ? resolve(b) : reject(Error(TOO_BIG))), 'image/png'),
     );
   } finally {
     URL.revokeObjectURL(url);
@@ -65,10 +80,13 @@ export async function downloadSvg(svg: SVGSVGElement, width: number, height: num
   return filename;
 }
 
-/** Descarga el póster como PNG a alta resolución. Devuelve el nombre del archivo. */
-export async function downloadPng(svg: SVGSVGElement, width: number, height: number, title: string, scale: number): Promise<string> {
-  const blob = await renderPng(svg, width, height, scale);
-  const filename = `${slugify(title)}@${scale}x.png`;
+/** Descarga el póster como PNG al tamaño indicado. Devuelve el nombre del archivo. */
+export async function downloadPng(svg: SVGSVGElement, width: number, height: number, title: string, size: ExportSizeKey): Promise<string> {
+  const scale = exportScale(width, height, size);
+  let blob = await renderPng(svg, width, height, scale);
+  // Las versiones de imprenta declaran 300 ppp para que se impriman a su tamaño real.
+  if (size !== 'social') blob = await setPngDpi(blob, PRINT_DPI);
+  const filename = `${slugify(title)}-${Math.round(width * scale)}x${Math.round(height * scale)}.png`;
   downloadBlob(blob, filename);
   return filename;
 }

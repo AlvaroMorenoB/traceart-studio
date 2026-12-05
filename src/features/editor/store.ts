@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getDefaultRoute } from '@/features/route/defaultRoute';
 import { parseGpx } from '@/features/route/parseGpx';
+import { routeCenter, type PrivacyTrim } from '@/features/route/privacy';
 import type { Route } from '@/features/route/types';
 import { createInitialSettings, DEFAULT_FRAMING } from '@/features/poster/defaults';
 import type { PosterSettings } from '@/features/poster/types';
@@ -12,6 +13,8 @@ interface EditorState {
   route: Route;
   settings: PosterSettings;
   activeTemplateId: string | null;
+  /** Metros ocultos al inicio y al final del recorrido dibujado (privacidad). */
+  privacyTrim: PrivacyTrim;
   /** Error a mostrar en la sección de archivo GPX. */
   error: string;
   /** Mensaje temporal de confirmación (p. ej. tras una descarga). */
@@ -22,6 +25,7 @@ interface EditorState {
   /** Devuelve el recorrido a su tamaño, posición y rotación originales. */
   resetFraming: () => void;
   applyTemplate: (template: Template) => void;
+  setPrivacyTrim: (meters: PrivacyTrim) => void;
   loadGpx: (text: string, fileName: string) => void;
   loadDefaultRoute: () => void;
   showNotice: (message: string) => void;
@@ -34,9 +38,11 @@ export const useEditorStore = create<EditorState>((set) => ({
   route: { points: preset.points, fileName: preset.fileName, presetStreetsUrl: preset.presetStreetsUrl },
   settings: createInitialSettings(preset),
   activeTemplateId: DEFAULT_TEMPLATE_ID,
+  privacyTrim: 0,
   error: '',
   notice: '',
 
+  setPrivacyTrim: (privacyTrim) => set({ privacyTrim }),
   setSetting: (key, value) => set((s) => ({ settings: { ...s.settings, [key]: value } })),
   setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
   resetFraming: () => set((s) => ({ settings: { ...s.settings, ...DEFAULT_FRAMING } })),
@@ -57,7 +63,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         settings: {
           ...s.settings,
           ...DEFAULT_FRAMING,
-          coords: formatCoords(parsed.points[0]),
+          coords: formatCoords(routeCenter(parsed.points)),
           ...(parsed.name ? { title: parsed.name } : {}),
           ...(parsed.points[0].t ? { date: formatDate(parsed.points[0].t) } : {}),
         },
@@ -79,7 +85,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         title: def.title,
         subtitle: def.subtitle,
         date: def.date,
-        coords: formatCoords(def.points[0]),
+        coords: formatCoords(routeCenter(def.points)),
       },
     }));
   },

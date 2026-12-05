@@ -33,12 +33,14 @@ export function buildStreets(
   routeBox: Box,
   W: number,
   H: number,
+  /** Puntos con los que se encaja el recorrido (el tramo visible, si se oculta inicio/final). */
+  fitPoints: readonly LatLon[] = points,
 ): StreetPaths | null {
   if (S.streets === 'gen') {
     return generateStreets(W, H, Math.round(Math.abs(points[0].lat * 1e4 + points[0].lon * 1e3)));
   }
   if (S.streets === 'osm' && osmWays) {
-    const proj = createProjector(points, routeBox, framingOf(S));
+    const proj = createProjector(fitPoints, routeBox, framingOf(S));
     const minor: string[] = [];
     const major: string[] = [];
     for (const way of osmWays) {

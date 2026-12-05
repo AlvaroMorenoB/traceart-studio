@@ -1,8 +1,8 @@
 import { useState, type RefObject } from 'react';
-import { PNG_EXPORT_SCALE } from '@/features/poster/catalog/formats';
+import { EXPORT_SIZES, exportScale, pxToCm, type ExportSizeKey } from '@/features/poster/catalog/formats';
 import { downloadPng, downloadSvg } from '@/features/export/exportPoster';
 import { useMapStatus } from '@/features/streets/useMapStatus';
-import { Section } from '@/shared/ui/controls';
+import { Field, Section } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
 import { Icon } from '@/shared/ui/icons';
 import { useEditorStore } from '../store';
@@ -14,6 +14,9 @@ interface Props extends SectionProps {
   height: number;
 }
 
+const SIZE_KEYS = Object.keys(EXPORT_SIZES) as ExportSizeKey[];
+const cm = (px: number) => Math.round(pxToCm(px));
+
 export function ExportSection({ index, svgRef, width, height }: Props) {
   const title = useEditorStore((s) => s.settings.title);
   const notice = useEditorStore((s) => s.notice);
@@ -21,7 +24,12 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
   // No dejamos exportar mientras el mapa se carga: saldría el póster sin calles.
   const { loading: mapLoading } = useMapStatus();
 
+  const [size, setSize] = useState<ExportSizeKey>('print');
   const [busy, setBusy] = useState<'png' | 'svg' | null>(null);
+
+  const scale = exportScale(width, height, size);
+  const outW = Math.round(width * scale);
+  const outH = Math.round(height * scale);
 
   const run = async (kind: 'png' | 'svg') => {
     const svg = svgRef.current;
@@ -29,9 +37,7 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
     setBusy(kind);
     try {
       const file =
-        kind === 'png'
-          ? await downloadPng(svg, width, height, title, PNG_EXPORT_SCALE)
-          : await downloadSvg(svg, width, height, title);
+        kind === 'png' ? await downloadPng(svg, width, height, title, size) : await downloadSvg(svg, width, height, title);
       showNotice(`Descargado: ${file}`);
     } catch (e) {
       showNotice(e instanceof Error ? e.message : 'Error al exportar.');
@@ -39,8 +45,6 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
       setBusy(null);
     }
   };
-  const onPng = () => run('png');
-  const onSvg = () => run('svg');
 
   return (
     <Section index={index} title="Exportación">
@@ -50,9 +54,29 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
           Espera a que cargue el mapa de calles para descargar tu póster completo.
         </div>
       )}
+      <Field label="Tamaño del PNG" group>
+        <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-800/70 rounded-lg">
+          {SIZE_KEYS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setSize(k)}
+              className={cx(
+                'flex flex-col items-center gap-0.5 py-1.5 px-1 rounded-md transition cursor-pointer',
+                size === k ? 'bg-white text-black' : 'text-neutral-400 hover:text-white',
+              )}
+            >
+              <span className="text-xs font-medium leading-tight">{EXPORT_SIZES[k].label}</span>
+              <span className={cx('text-[9px] leading-tight', size === k ? 'text-neutral-600' : 'text-neutral-500')}>
+                {EXPORT_SIZES[k].hint}
+              </span>
+            </button>
+          ))}
+        </div>
+      </Field>
       <button
         type="button"
-        onClick={onPng}
+        onClick={() => run('png')}
         disabled={mapLoading}
         className={cx(
           'w-full flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-md bg-[#ff5a47] text-white transition',
@@ -60,11 +84,15 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
         )}
       >
         <Icon name="download" />
-        {busy === 'png' ? 'Preparando PNG…' : `Descargar PNG Alta Resolución (${PNG_EXPORT_SCALE}x)`}
+        {busy === 'png' ? 'Preparando PNG…' : 'Descargar PNG'}
       </button>
+      <div className="text-[11px] text-neutral-500 -mt-1.5 text-center">
+        {outW} × {outH} px
+        {size !== 'social' && ` · ${cm(outW)} × ${cm(outH)} cm a 300 ppp`}
+      </div>
       <button
         type="button"
-        onClick={onSvg}
+        onClick={() => run('svg')}
         disabled={mapLoading}
         className={cx(
           'w-full flex items-center justify-center gap-2 py-2.5 text-sm rounded-md bg-neutral-800 transition',
@@ -72,11 +100,9 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
         )}
       >
         <Icon name="layers" />
-        {busy === 'svg' ? 'Preparando SVG…' : 'Descargar SVG Vectorial (Imprenta)'}
+        {busy === 'svg' ? 'Preparando SVG…' : 'Descargar SVG vectorial (cualquier tamaño)'}
       </button>
-      <div className="text-[11px] text-neutral-500">
-        {width * PNG_EXPORT_SCALE} × {height * PNG_EXPORT_SCALE} px · Procesado 100% privado en tu navegador
-      </div>
+      <div className="text-[11px] text-neutral-500">Procesado 100% privado en tu navegador</div>
       {notice && <div className="text-xs text-emerald-400 font-medium">{notice}</div>}
     </Section>
   );

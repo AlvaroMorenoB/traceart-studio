@@ -21,6 +21,8 @@ export interface Route {
    * para mostrar el mapa al instante sin consultar OpenStreetMap.
    */
   presetStreetsUrl?: string;
+  /** Carrera precargada: las estadísticas usan su distancia oficial y el tiempo del corredor. */
+  race?: { id: string; km: number; kmLabel: string; elevationGain: number };
 }
 
 /** Métricas derivadas de una ruta. */
@@ -36,6 +38,8 @@ export interface RouteAnalysis {
   /** Duración total (s). */
   time: number | null;
   km: number;
+  /** Distancia oficial tal y como se muestra ("42.195"), en carreras precargadas. */
+  kmLabel?: string;
   /** Ritmo medio (min/km). */
   pace: number | null;
 }

@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { getDefaultRoute } from '@/features/route/defaultRoute';
+import { DEFAULT_RACE, loadRacePoints, type Race } from '@/features/races/catalog';
+import { getDefaultRoutePoints } from '@/features/route/defaultRoute';
 import { parseGpx } from '@/features/route/parseGpx';
 import { routeCenter, type PrivacyTrim } from '@/features/route/privacy';
-import type { Route } from '@/features/route/types';
+import type { Route, TrackPoint } from '@/features/route/types';
 import { createInitialSettings, DEFAULT_FRAMING } from '@/features/poster/defaults';
 import type { PosterSettings } from '@/features/poster/types';
 import { useStreetsStore } from '@/features/streets/store';
@@ -15,6 +16,10 @@ interface EditorState {
   activeTemplateId: string | null;
   /** Metros ocultos al inicio y al final del recorrido dibujado (privacidad). */
   privacyTrim: PrivacyTrim;
+  /** Tiempo final (s) que escribe el corredor en una carrera precargada. */
+  finishTime: number | null;
+  /** Carrera cuyo recorrido se está descargando. */
+  loadingRaceId: string | null;
   /** Error a mostrar en la sección de archivo GPX. */
   error: string;
   /** Mensaje temporal de confirmación (p. ej. tras una descarga). */
@@ -26,23 +31,35 @@ interface EditorState {
   resetFraming: () => void;
   applyTemplate: (template: Template) => void;
   setPrivacyTrim: (meters: PrivacyTrim) => void;
+  setFinishTime: (seconds: number | null) => void;
   loadGpx: (text: string, fileName: string) => void;
-  loadDefaultRoute: () => void;
+  /** Carga un recorrido ya parseado (p. ej. de un GPX). */
+  loadTrack: (points: TrackPoint[], fileName: string, title: string | null) => void;
+  loadRace: (race: Race) => Promise<void>;
   showNotice: (message: string) => void;
 }
 
-const preset = getDefaultRoute();
+const raceRoute = (race: Race, points: TrackPoint[]): Route => ({
+  points,
+  fileName: race.name,
+  presetStreetsUrl: race.streetsUrl,
+  race: { id: race.id, km: race.km, kmLabel: race.kmLabel, elevationGain: race.elevationGain },
+});
+const initialPoints = getDefaultRoutePoints();
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useEditorStore = create<EditorState>((set) => ({
-  route: { points: preset.points, fileName: preset.fileName, presetStreetsUrl: preset.presetStreetsUrl },
-  settings: createInitialSettings(preset),
+  route: raceRoute(DEFAULT_RACE, initialPoints),
+  settings: createInitialSettings({ ...DEFAULT_RACE, points: initialPoints }),
   activeTemplateId: DEFAULT_TEMPLATE_ID,
   privacyTrim: 0,
+  finishTime: DEFAULT_RACE.exampleTime,
+  loadingRaceId: null,
   error: '',
   notice: '',
 
   setPrivacyTrim: (privacyTrim) => set({ privacyTrim }),
+  setFinishTime: (finishTime) => set({ finishTime }),
   setSetting: (key, value) => set((s) => ({ settings: { ...s.settings, [key]: value } })),
   setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
   resetFraming: () => set((s) => ({ settings: { ...s.settings, ...DEFAULT_FRAMING } })),
@@ -56,38 +73,53 @@ export const useEditorStore = create<EditorState>((set) => ({
   loadGpx: (text, fileName) => {
     try {
       const parsed = parseGpx(text);
-      useStreetsStore.getState().reset();
-      set((s) => ({
-        route: { points: parsed.points, fileName },
-        error: '',
-        settings: {
-          ...s.settings,
-          ...DEFAULT_FRAMING,
-          coords: formatCoords(routeCenter(parsed.points)),
-          ...(parsed.name ? { title: parsed.name } : {}),
-          ...(parsed.points[0].t ? { date: formatDate(parsed.points[0].t) } : {}),
-        },
-      }));
+      useEditorStore.getState().loadTrack(parsed.points, fileName, parsed.name);
     } catch (e) {
       set({ error: e instanceof Error ? e.message : String(e) });
     }
   },
 
-  loadDefaultRoute: () => {
-    const def = getDefaultRoute();
+  loadTrack: (points, fileName, title) => {
     useStreetsStore.getState().reset();
     set((s) => ({
-      route: { points: def.points, fileName: def.fileName, presetStreetsUrl: def.presetStreetsUrl },
+      route: { points, fileName },
+      loadingRaceId: null,
       error: '',
       settings: {
         ...s.settings,
         ...DEFAULT_FRAMING,
-        title: def.title,
-        subtitle: def.subtitle,
-        date: def.date,
-        coords: formatCoords(routeCenter(def.points)),
+        coords: formatCoords(routeCenter(points)),
+        ...(title ? { title } : {}),
+        ...(points[0].t ? { date: formatDate(points[0].t) } : {}),
       },
     }));
+  },
+
+  loadRace: async (race) => {
+    set({ loadingRaceId: race.id, error: '' });
+    try {
+      const points = await loadRacePoints(race);
+      // Si mientras tanto el usuario eligió otra carrera o subió un GPX, no pisamos su elección.
+      if (useEditorStore.getState().loadingRaceId !== race.id) return;
+      useStreetsStore.getState().reset();
+      set((s) => ({
+        route: raceRoute(race, points),
+        finishTime: race.exampleTime,
+        privacyTrim: 0,
+        loadingRaceId: null,
+        settings: {
+          ...s.settings,
+          ...DEFAULT_FRAMING,
+          title: race.title,
+          subtitle: race.subtitle,
+          date: race.date,
+          coords: formatCoords(routeCenter(points)),
+        },
+      }));
+    } catch (e) {
+      if (useEditorStore.getState().loadingRaceId !== race.id) return;
+      set({ loadingRaceId: null, error: e instanceof Error ? e.message : String(e) });
+    }
   },
 
   showNotice: (message) => {

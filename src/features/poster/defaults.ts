@@ -1,6 +1,6 @@
 import { formatCoords } from '@/shared/lib/format';
 import { routeCenter } from '@/features/route/privacy';
-import type { PresetRoute } from '@/features/route/defaultRoute';
+import type { LatLon } from '@/features/route/types';
 import { DEFAULT_TEMPLATE_ID, getTemplate } from '@/features/templates/catalog';
 import type { PosterSettings } from './types';
 
@@ -8,7 +8,7 @@ import type { PosterSettings } from './types';
 export const DEFAULT_FRAMING = { zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 } as const;
 
 /** Diseño inicial del editor: la plantilla por defecto con los textos de la ruta predeterminada. */
-export function createInitialSettings(preset: PresetRoute): PosterSettings {
+export function createInitialSettings(preset: { title: string; subtitle: string; date: string; points: LatLon[] }): PosterSettings {
   return {
     ...getTemplate(DEFAULT_TEMPLATE_ID)!.style,
     ...DEFAULT_FRAMING,

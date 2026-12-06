@@ -2,7 +2,7 @@
 
 *(antes TraceArt Studio)*
 
-Editor de pósters de carreras: subes un `.gpx` y diseñas tu lámina (plantillas, colores, calles reales de OpenStreetMap, perfil de elevación, estadísticas) y la exportas en PNG o SVG.
+Editor de pósters de carreras: eliges tu carrera (o subes un `.gpx`) y diseñas tu lámina (plantillas, colores, calles reales de OpenStreetMap, perfil de elevación, estadísticas) y la exportas en PNG o SVG.
 
 ## Puesta en marcha
 
@@ -11,6 +11,7 @@ npm install
 npm run dev        # servidor de desarrollo en http://localhost:5173
 npm run build      # comprueba tipos y genera /dist para producción
 npm run typecheck  # solo comprobación de tipos
+npm run build:races    # regenera los recorridos de las carreras precargadas desde sus mapas oficiales
 npm run build:streets  # vuelve a descargar las calles precargadas de las rutas de ejemplo
 ```
 
@@ -26,6 +27,7 @@ npm run build:streets  # vuelve a descargar las calles precargadas de las rutas 
 ## Datos y licencias
 
 - **Calles:** datos de OpenStreetMap (licencia ODbL). La atribución "© OpenStreetMap contributors" es obligatoria: aparece en el póster cuando usa calles reales (`AttributionLayer`) y en el panel de Mapa.
+- **Recorridos de carreras:** trazados a partir de los mapas oficiales que publica cada organización; la altitud viene del modelo digital del terreno Copernicus DEM (vía Open-Meteo). Solo se usan el nombre de la carrera y su recorrido, nunca logotipos ni marcas.
 - **Tipografías:** Inter, Oswald y Cormorant Garamond (licencia OFL), alojadas en el proyecto con `@fontsource` (`src/shared/fonts/`). No se usa Google Fonts. Al exportar, la fuente del póster se incrusta en el PNG/SVG (`src/shared/fonts/embed.ts`).
 
 ## Stack
@@ -93,6 +95,7 @@ GPX / ruta por defecto ─▶ editor/store (route + settings)
 | Una opción de diseño nueva      | Añádela a `PosterSettings` (`poster/types.ts`) y a `poster/defaults.ts`; dibújala en una capa de `poster/components/layers.tsx`; añade el control en una sección de `editor/sections/` |
 | Una métrica nueva en la barra   | `STAT_DEFS` en `src/features/poster/stats.ts`                         |
 | Una sección nueva en el panel   | Crea `editor/sections/MiSeccion.tsx` y añádela a `SECTIONS` en `editor/Sidebar.tsx` (el orden de la lista es el del panel) |
+| Una carrera precargada nueva    | Añade su mapa oficial (Google My Maps, `mid`) a `RACES` en `scripts/build-race-routes.mjs`, ejecuta `npm run build:races` y `npm run build:streets -- <id>`, y añádela a `RACES` en `src/features/races/catalog.ts` |
 | Precargar el mapa de una ruta   | Añádela a `PRESETS` en `scripts/build-preset-streets.mjs`, ejecuta `npm run build:streets` y pon su `presetStreetsUrl` en la ruta |
 
 ### Próximas features previstas (dónde encajarían)

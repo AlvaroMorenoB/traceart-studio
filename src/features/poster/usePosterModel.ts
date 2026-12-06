@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useEditorStore } from '@/features/editor/store';
-import { analyzeRoute } from '@/features/route/analyze';
+import { analyzeRoute, withRaceResult } from '@/features/route/analyze';
 import { visibleRange } from '@/features/route/privacy';
 import { projectRoute } from '@/features/route/projection';
 import { useStreetsStore } from '@/features/streets/store';
@@ -22,7 +22,9 @@ export type { PosterModel } from './model';
  */
 export function usePosterModel(): PosterModel {
   const S = useEditorStore((s) => s.settings);
-  const points = useEditorStore((s) => s.route.points);
+  const route = useEditorStore((s) => s.route);
+  const points = route.points;
+  const finishTime = useEditorStore((s) => s.finishTime);
   const osmWays = useStreetsStore((s) => s.ways);
   const privacyTrim = useEditorStore((s) => s.privacyTrim);
 
@@ -33,7 +35,7 @@ export function usePosterModel(): PosterModel {
     () => (range.from === 0 && range.to === points.length ? points : points.slice(range.from, range.to)),
     [points, range],
   );
-  const stats = activeStats(S, analysis);
+  const stats = activeStats(S, withRaceResult(analysis, route, finishTime));
   const hasStatsBar = S.showStats && stats.length > 0;
   const hasElevationData = !!analysis.ele;
   const statsText = statsLine(stats);

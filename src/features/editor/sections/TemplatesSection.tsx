@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { FONT_PRELOAD } from '@/features/poster/catalog/fonts';
+import { withRaceResult } from '@/features/route/analyze';
 import { useStreetsStore } from '@/features/streets/store';
 import { TEMPLATES } from '@/features/templates/catalog';
 import { TemplateThumb, type ThumbContent } from '@/features/templates/TemplateThumb';
@@ -11,13 +12,17 @@ import { useEditorStore } from '../store';
 import type { SectionProps } from './types';
 
 export function TemplatesSection({ index, defaultOpen }: SectionProps) {
-  const points = useEditorStore((s) => s.route.points);
+  const route = useEditorStore((s) => s.route);
+  const finishTime = useEditorStore((s) => s.finishTime);
   const activeId = useEditorStore((s) => s.activeTemplateId);
   const applyTemplate = useEditorStore((s) => s.applyTemplate);
   const osmWays = useStreetsStore((s) => s.ways);
   const fontsVersion = useFontsReady(FONT_PRELOAD);
 
-  const data = useMemo(() => buildThumbnailData(points), [points]);
+  const data = useMemo(() => {
+    const d = buildThumbnailData(route.points);
+    return { ...d, analysis: withRaceResult(d.analysis, route, finishTime) };
+  }, [route, finishTime]);
   const ways = useMemo(() => thumbnailWays(osmWays), [osmWays]);
   // Solo los textos y métricas del usuario afectan a las miniaturas (no el resto de ajustes):
   // nos suscribimos únicamente a ellos para no redibujar 16 pósters en cada cambio.

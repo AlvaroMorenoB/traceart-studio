@@ -1,6 +1,6 @@
 import { movingAverage } from '@/shared/lib/math';
 import { haversine } from './geo';
-import type { RouteAnalysis, TrackPoint } from './types';
+import type { Route, RouteAnalysis, TrackPoint } from './types';
 
 /** Velocidad máxima plausible (m/s) para descartar saltos de GPS. */
 const MAX_SPEED_MS = 12;
@@ -36,4 +36,14 @@ export function analyzeRoute(p: readonly TrackPoint[]): RouteAnalysis {
   const time = hasTime ? (p[n - 1].t! - p[0].t!) / 1000 : null;
   const km = cum[n - 1] / 1000;
   return { cum, spd, ele, up, time, km, pace: time && km > 0 ? time / 60 / km : null };
+}
+
+/**
+ * Estadísticas de una carrera precargada: distancia oficial y el tiempo que escribe
+ * el corredor (el recorrido no lleva tiempos). Para rutas propias no cambia nada.
+ */
+export function withRaceResult(a: RouteAnalysis, route: Route, finishTime: number | null): RouteAnalysis {
+  if (!route.race) return a;
+  const { km, kmLabel, elevationGain } = route.race;
+  return { ...a, km, kmLabel, up: elevationGain, time: finishTime, pace: finishTime && km > 0 ? finishTime / 60 / km : null };
 }

@@ -22,7 +22,17 @@ const PRESETS = [
     route: 'src/data/routes/madrid-half-2026.delta.json',
     out: 'public/data/streets/madrid-half-2026.json',
   },
+  // Carreras generadas con `npm run build:races` (src/features/races/catalog.ts).
+  ...['valencia-marathon', 'valencia-half', 'behobia', 'san-silvestre-vallecana'].map((id) => ({
+    id,
+    route: `public/data/routes/${id}.json`,
+    out: `public/data/streets/${id}.json`,
+  })),
 ];
+
+// Solo los presets indicados por línea de comandos (p. ej. `npm run build:streets -- behobia`).
+const only = process.argv.slice(2);
+if (only.length) PRESETS.splice(0, PRESETS.length, ...PRESETS.filter((p) => only.includes(p.id)));
 
 // --- Igual que src/features/streets/overpass.ts y src/features/route/geo.ts
 const ENDPOINTS = [

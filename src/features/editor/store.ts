@@ -89,6 +89,8 @@ export const useEditorStore = create<EditorState>((set) => ({
         ...s.settings,
         ...DEFAULT_FRAMING,
         coords: formatCoords(routeCenter(points)),
+        // El subtítulo de una carrera precargada ("VALENCIA • SPAIN") no vale para una ruta propia.
+        ...(s.route.race ? { subtitle: '' } : {}),
         ...(title ? { title } : {}),
         ...(points[0].t ? { date: formatDate(points[0].t) } : {}),
       },

@@ -55,11 +55,12 @@ export function PosterPreview({ model, svgRef, className }: Props) {
           >
             <div className="relative" style={{ width: posterW, height: posterH }}>
               <PosterSvg ref={svgRef} model={model} />
-              <MapStatusOverlay />
             </div>
           </div>
         </div>
       </div>
+      {/* Fuera del área con scroll: siempre visible arriba, aunque se haga zoom. */}
+      <MapStatusOverlay />
       <ZoomControls
         zoom={z.zoom}
         onZoomIn={z.zoomIn}

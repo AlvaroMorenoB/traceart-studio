@@ -11,16 +11,19 @@ import { TemplatesSection } from './sections/TemplatesSection';
 import { TextSection } from './sections/TextSection';
 import { TypographySection } from './sections/TypographySection';
 
-/** Secciones del panel, en orden, y si empiezan desplegadas. La de exportación va siempre al final. */
+/**
+ * Secciones del panel, en orden, y si empiezan desplegadas. La de exportación va siempre al final.
+ * Todas abiertas: queremos que se vean todas las opciones y que apetezca personalizar.
+ */
 const SECTIONS = [
   { Component: GpxSection, open: true },
   { Component: TemplatesSection, open: true },
   { Component: TextSection, open: true },
-  { Component: TypographySection, open: false },
-  { Component: RouteSection, open: false },
-  { Component: BackgroundSection, open: false },
-  { Component: LayoutSection, open: false },
-  { Component: DataSection, open: false },
+  { Component: TypographySection, open: true },
+  { Component: RouteSection, open: true },
+  { Component: BackgroundSection, open: true },
+  { Component: LayoutSection, open: true },
+  { Component: DataSection, open: true },
 ];
 
 interface Props {

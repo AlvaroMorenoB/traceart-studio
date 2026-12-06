@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useEditorStore } from '@/features/editor/store';
 import { Icon } from '@/shared/ui/icons';
-import { MAX_ATTEMPTS, useStreetsStore } from './store';
+import { useStreetsStore } from './store';
 import { useMapStatus } from './useMapStatus';
 
 function useElapsedSeconds(since: number | null) {
@@ -29,8 +29,8 @@ function useDelayedFlag(flag: boolean, delayMs: number) {
 }
 
 /**
- * Capa sobre el póster que avisa de que el mapa de calles se está cargando
- * (o de que ha fallado), para que nadie se quede con el póster sin calles.
+ * Aviso flotante, encima de la vista previa, de que el mapa de calles se está cargando
+ * (o de que ha fallado). No tapa el póster ni bloquea nada: se puede seguir editando.
  */
 export function MapStatusOverlay() {
   const { loading, failed } = useMapStatus();
@@ -43,22 +43,23 @@ export function MapStatusOverlay() {
 
   if (showLoading) {
     return (
-      <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/45 backdrop-blur-[3px] animate-[fadeIn_.25s_ease-out]">
-        <div role="status" aria-live="polite" className="w-[88%] max-w-[300px] rounded-xl border border-white/10 bg-neutral-900/95 px-4 py-4 sm:px-5 sm:py-5 text-center shadow-2xl">
-          <div className="mx-auto mb-3 h-10 w-10 rounded-full border-[3px] border-white/15 border-t-[#ff5a47] animate-spin" />
-          <div className="text-sm font-semibold text-white">Dibujando el mapa de tu ruta</div>
-          <div className="mt-1 text-xs text-neutral-400">
-            {attempt > 1
-              ? 'Los servidores de mapas van lentos, seguimos intentándolo…'
-              : 'Descargando las calles reales de OpenStreetMap…'}
-          </div>
-          <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full w-1/3 rounded-full bg-[#ff5a47] animate-[indeterminate_1.4s_ease-in-out_infinite]" />
-          </div>
-          <div className="mt-2 text-[11px] text-neutral-500">
-            {elapsed < 4 ? 'Suele tardar unos segundos' : `${elapsed} s · ¡Merece la pena esperar!`}
-            {attempt > 1 && ` · intento ${attempt} de ${MAX_ATTEMPTS}`}
-          </div>
+      <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-3">
+        <div
+          role="status"
+          aria-live="polite"
+          className="relative flex items-center gap-2.5 overflow-hidden rounded-full border border-white/10 bg-neutral-900/90 py-1.5 pl-2 pr-3.5 text-xs text-neutral-200 shadow-xl backdrop-blur animate-[fadeIn_.25s_ease-out]"
+        >
+          <span className="h-4 w-4 shrink-0 rounded-full border-2 border-white/15 border-t-[#ff5a47] animate-spin" />
+          <span>
+            <span className="font-medium text-white">Cargando las calles de tu mapa</span>
+            <span className="text-neutral-400">
+              {attempt > 1 ? ' · los servidores van lentos, seguimos intentándolo' : ' · puedes seguir editando'}
+              {elapsed >= 4 && ` · ${elapsed} s`}
+            </span>
+          </span>
+          <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden">
+            <span className="block h-full w-1/3 bg-[#ff5a47] animate-[indeterminate_1.4s_ease-in-out_infinite]" />
+          </span>
         </div>
       </div>
     );
@@ -66,13 +67,13 @@ export function MapStatusOverlay() {
 
   if (failed) {
     return (
-      <div className="absolute inset-x-0 top-[22%] z-10 flex justify-center px-4">
-        <div role="alert" className="flex items-center gap-3 rounded-lg border border-red-500/30 bg-neutral-900/95 px-3 py-2 text-xs text-neutral-200 shadow-xl">
-          <span>Los servidores de mapas están saturados.</span>
+      <div className="absolute inset-x-0 top-3 z-10 flex justify-center px-3">
+        <div role="alert" className="flex items-center gap-3 rounded-full border border-red-500/30 bg-neutral-900/95 py-1.5 pl-3.5 pr-1.5 text-xs text-neutral-200 shadow-xl">
+          <span>No se han podido cargar las calles.</span>
           <button
             type="button"
             onClick={() => load(route, true)}
-            className="flex items-center gap-1.5 rounded-md bg-[#ff5a47] px-2.5 py-1 font-medium text-white transition hover:bg-[#ff6f5e] cursor-pointer"
+            className="flex items-center gap-1.5 rounded-full bg-[#ff5a47] px-2.5 py-1 font-medium text-white transition hover:bg-[#ff6f5e] cursor-pointer"
           >
             <Icon name="refresh" size={12} />
             Reintentar

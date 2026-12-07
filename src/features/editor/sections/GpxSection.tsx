@@ -5,6 +5,7 @@ import { PRIVACY_TRIM_OPTIONS, type PrivacyTrim } from '@/features/route/privacy
 import { formatDuration, formatPace, parseDuration } from '@/shared/lib/format';
 import { Field, inputClass, Section, Segmented } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
+import { StravaImport } from '@/features/strava/StravaImport';
 import { useEditorStore } from '../store';
 import type { SectionProps } from './types';
 
@@ -67,6 +68,7 @@ export function GpxSection({ index, defaultOpen }: SectionProps) {
           }}
         />
       </label>
+      <StravaImport />
       {error && <div className="text-xs text-red-400 bg-red-950/40 border border-red-500/30 rounded p-2">{error}</div>}
       {!route.race && (
         <>

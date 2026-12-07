@@ -20,5 +20,21 @@ export function decodeDeltaRoute(rows: number[][]): TrackPoint[] {
   });
 }
 
+/**
+ * Inverso de decodeDeltaRoute. Añade la columna de tiempo (s) solo si todos los puntos la tienen.
+ * Precisión: ~1 cm en posición, 10 cm en altitud y 1 s en tiempo.
+ */
+export function encodeDeltaRoute(points: TrackPoint[]): number[][] {
+  const withTime = points.length > 0 && points.every((p) => p.t != null);
+  let prev: number[] | null = null;
+  return points.map((p) => {
+    const row = [Math.round(p.lat * 1e7), Math.round(p.lon * 1e7), Math.round((p.ele ?? 0) * 10)];
+    if (withTime) row.push(Math.round(p.t! / 1000));
+    const out = prev ? row.map((v, i) => v - prev![i]) : row;
+    prev = row;
+    return out;
+  });
+}
+
 /** Puntos de la ruta predeterminada (Medio Maratón de Madrid), incluida en el bundle para un arranque instantáneo. */
 export const getDefaultRoutePoints = (): TrackPoint[] => decodeDeltaRoute(madridDelta as number[][]);

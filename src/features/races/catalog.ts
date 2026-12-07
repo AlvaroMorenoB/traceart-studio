@@ -119,6 +119,8 @@ export const RACES: Race[] = [
 
 export const DEFAULT_RACE = RACES.find((r) => r.id === 'madrid-half')!;
 
+export const getRace = (id: string) => RACES.find((r) => r.id === id);
+
 /** Recorrido de una carrera (descarga su archivo la primera vez). */
 const cache = new Map<string, Promise<TrackPoint[]>>();
 export function loadRacePoints(race: Race): Promise<TrackPoint[]> {

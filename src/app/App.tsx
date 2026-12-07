@@ -4,11 +4,13 @@ import { AppHeader } from './AppHeader';
 import { PosterPreview } from '@/features/poster/components/PosterPreview';
 import { usePosterModel } from '@/features/poster/usePosterModel';
 import { useAutoLoadStreets } from '@/features/streets/useAutoLoadStreets';
+import { useUndoShortcuts } from '@/features/editor/history';
 
 export function App() {
   const svgRef = useRef<SVGSVGElement>(null);
   const model = usePosterModel();
   useAutoLoadStreets();
+  useUndoShortcuts();
 
   return (
     // Escritorio: panel a la izquierda y póster a la derecha.

@@ -7,6 +7,7 @@ import type { Route, TrackPoint } from '@/features/route/types';
 import { createInitialSettings, DEFAULT_FRAMING } from '@/features/poster/defaults';
 import type { PosterSettings } from '@/features/poster/types';
 import { useStreetsStore } from '@/features/streets/store';
+import { track } from '@/shared/lib/analytics';
 import { DEFAULT_TEMPLATE_ID, type Template } from '@/features/templates/catalog';
 import { formatCoords, formatDate } from '@/shared/lib/format';
 
@@ -64,16 +65,19 @@ export const useEditorStore = create<EditorState>((set) => ({
   setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
   resetFraming: () => set((s) => ({ settings: { ...s.settings, ...DEFAULT_FRAMING } })),
 
-  applyTemplate: (template) =>
+  applyTemplate: (template) => {
+    track('plantilla', { plantilla: template.id });
     set((s) => ({
       activeTemplateId: template.id,
       settings: { ...s.settings, ...template.style },
-    })),
+    }));
+  },
 
   loadGpx: (text, fileName) => {
     try {
       const parsed = parseGpx(text);
       useEditorStore.getState().loadTrack(parsed.points, fileName, parsed.name);
+      track('gpx-subido');
     } catch (e) {
       set({ error: e instanceof Error ? e.message : String(e) });
     }
@@ -98,6 +102,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   },
 
   loadRace: async (race) => {
+    track('carrera', { carrera: race.id });
     set({ loadingRaceId: race.id, error: '' });
     try {
       const points = await loadRacePoints(race);

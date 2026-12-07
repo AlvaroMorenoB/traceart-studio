@@ -2,6 +2,7 @@ import { useState, type RefObject } from 'react';
 import { EXPORT_SIZES, exportScale, pxToCm, type ExportSizeKey } from '@/features/poster/catalog/formats';
 import { downloadPng, downloadSvg } from '@/features/export/exportPoster';
 import { useMapStatus } from '@/features/streets/useMapStatus';
+import { track } from '@/shared/lib/analytics';
 import { Field, Section } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
 import { Icon } from '@/shared/ui/icons';
@@ -38,6 +39,13 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
     try {
       const file =
         kind === 'png' ? await downloadPng(svg, width, height, title, size) : await downloadSvg(svg, width, height, title);
+      const { activeTemplateId, route } = useEditorStore.getState();
+      track('descarga', {
+        formato: kind,
+        medida: kind === 'png' ? size : 'vectorial',
+        plantilla: activeTemplateId ?? 'personalizada',
+        ruta: route.race?.id ?? 'gpx-propio',
+      });
       showNotice(`Descargado: ${file}`);
     } catch (e) {
       showNotice(e instanceof Error ? e.message : 'Error al exportar.');

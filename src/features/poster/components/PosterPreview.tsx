@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from 'react';
 import { MapStatusOverlay } from '@/features/streets/MapStatusOverlay';
-import { FRAMES, frameGeometry, SCENE, useMockup, type FrameKey } from '@/features/mockup/mockup';
+import { FRAMES, frameGeometry, SCENE, sceneLayout, useMockup, type FrameKey } from '@/features/mockup/mockup';
 import { cx } from '@/shared/ui/cx';
 import type { PosterModel } from '../usePosterModel';
 import { PosterSvg } from './PosterSvg';
@@ -32,12 +32,17 @@ export function PosterPreview({ model, svgRef, className }: Props) {
   let posterH: number;
   let frame: number; // passe-partout (vista póster) o grosor del marco (vista pared)
   let mat = 0;
+  // Habitación de fondo y altura donde empieza el sofá (el cuadro cuelga por encima).
+  const room = sceneLayout(vw, vh);
   if (wall) {
-    // En la pared el cuadro ocupa como mucho el 62 % del ancho y el 72 % del alto, como en la imagen descargable.
+    // El cuadro sigue la forma del póster y ocupa como mucho el 62 % del ancho y el 80 % de la pared,
+    // igual que en la imagen descargable.
     const geo = frameGeometry(W, H);
     const totalW = W + 2 * (geo.frame + geo.mat);
     const totalH = H + 2 * (geo.frame + geo.mat);
-    const k = vw ? Math.min((vw * 0.62) / totalW, (vh * SCENE.wallRatio * 0.72) / totalH) * z.zoom : 0;
+    const k = vw
+      ? Math.min((vw * SCENE.maxWidthFill) / totalW, (room.apexY * SCENE.maxWallFill) / totalH) * z.zoom
+      : 0;
     posterH = H * k;
     frame = geo.frame * k;
     mat = geo.mat * k;
@@ -50,10 +55,8 @@ export function PosterPreview({ model, svgRef, className }: Props) {
   }
   const posterW = (posterH * W) / H;
   const f = FRAMES[frameKey];
-  const wallBg =
-    `linear-gradient(to bottom, ${SCENE.wallTop}, ${SCENE.wallBottom} ${SCENE.wallRatio * 100}%, ` +
-    `${SCENE.baseboard} ${SCENE.wallRatio * 100}%, ${SCENE.baseboard} ${SCENE.wallRatio * 100 + 1.4}%, ` +
-    `${SCENE.floorTop} ${SCENE.wallRatio * 100 + 1.4}%, ${SCENE.floorBottom})`;
+  // El cuadro se centra en la pared, dejando un margen sobre el sofá.
+  const wallPadBottom = Math.max(outer, vh - room.apexY * (1 - SCENE.sofaGap));
 
   return (
     // sticky (móvil, fijo arriba mientras se editan los controles) y relative (escritorio)
@@ -63,6 +66,16 @@ export function PosterPreview({ model, svgRef, className }: Props) {
         'sticky top-0 z-20 shrink-0 h-[52svh] border-b border-white/10 lg:border-b-0 lg:relative lg:z-auto lg:shrink lg:flex-1 lg:h-full overflow-hidden',
         className,
       )} style={{ background: '#0e1115' }}>
+      {/* Foto de la habitación: fondo fijo anclado abajo (el sofá), no se desplaza con el zoom. */}
+      {wall && vw > 0 && (
+        <img
+          src={room.scene.src}
+          alt=""
+          draggable={false}
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+          style={{ objectPosition: 'center bottom' }}
+        />
+      )}
       <div
         ref={scrollRef}
         className={cx(
@@ -70,13 +83,12 @@ export function PosterPreview({ model, svgRef, className }: Props) {
           !wall && 'grid-bg',
           z.dragging ? 'cursor-grabbing select-none' : z.zoom > 1 && 'cursor-grab',
         )}
-        style={wall ? { background: wallBg } : undefined}
       >
         {/* margin:auto centra el póster cuando cabe y permite desplazarse cuando no */}
         <div
           className="flex min-h-full min-w-full"
           // En la pared el cuadro va algo por encima del centro, a la altura de la vista.
-          style={{ width: 'max-content', padding: outer, paddingBottom: wall ? `max(${outer}px, ${(1 - SCENE.wallRatio) * 100 + 6}%)` : outer }}
+          style={{ width: 'max-content', padding: outer, paddingBottom: wall ? wallPadBottom : outer }}
         >
           <div
             className="m-auto shrink-0"
@@ -85,12 +97,13 @@ export function PosterPreview({ model, svgRef, className }: Props) {
                 ? {
                     background: `linear-gradient(135deg, ${f.light}, ${f.dark})`,
                     padding: frame,
-                    boxShadow: '0.3vw 1.4vw 3vw rgba(40,28,15,.38)',
+                    // Luz difusa de interior: sombra corta de contacto y otra suave y amplia.
+                    boxShadow: '0 1px 2px rgba(20,20,30,.28), 0.15vw 0.7vw 2vw rgba(30,30,40,.2)',
                   }
                 : { background: '#f7f5f0', padding: frame, boxShadow: '0 30px 80px rgba(0,0,0,.65),0 4px 14px rgba(0,0,0,.5)' }
             }
           >
-            <div style={wall ? { background: SCENE.mat, padding: mat, boxShadow: 'inset 0 6px 8px -6px rgba(0,0,0,.25)' } : undefined}>
+            <div style={wall ? { background: SCENE.mat, padding: mat, boxShadow: 'inset 0 3px 5px -3px rgba(0,0,0,.28)' } : undefined}>
               <div className="relative" style={{ width: posterW, height: posterH, outline: wall ? '1px solid rgba(0,0,0,.12)' : undefined }}>
                 <PosterSvg ref={svgRef} model={model} />
               </div>

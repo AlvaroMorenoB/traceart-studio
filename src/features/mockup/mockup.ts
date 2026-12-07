@@ -17,22 +17,51 @@ export const FRAMES: Record<FrameKey, { label: string; light: string; dark: stri
   white: { label: 'Blanco', light: '#fbfaf7', dark: '#dedad2' },
 };
 
-/** Pared y suelo de la escena. */
+/**
+ * Habitaciones de fondo (fotos reales sin póster, en public/mockup). La vertical se usa en
+ * pantallas altas y en la imagen descargable; la panorámica, en pantallas anchas.
+ * `apex` es la altura (0–1) donde empieza el sofá: por encima queda la pared libre.
+ */
+interface Scene {
+  src: string;
+  w: number;
+  h: number;
+  apex: number;
+}
+const base = import.meta.env.BASE_URL;
+export const SCENES = {
+  portrait: { src: `${base}mockup/room-portrait.jpg`, w: 1400, h: 2138, apex: 0.751 },
+  wide: { src: `${base}mockup/room-wide.jpg`, w: 2400, h: 1700, apex: 0.7247 },
+} satisfies Record<string, Scene>;
+
 export const SCENE = {
-  wallTop: '#ece7df',
-  wallBottom: '#d6cec2',
-  baseboard: '#f5f2ed',
-  floorTop: '#b99b78',
-  floorBottom: '#8f7455',
-  /** Alto de la pared respecto a la escena (el resto es rodapié y suelo). */
-  wallRatio: 0.86,
-  mat: '#fbf9f5',
+  mat: '#f8f6f2',
+  /** Parte de la pared (hasta el sofá) que puede ocupar el cuadro como máximo. */
+  maxWallFill: 0.8,
+  /** Parte del ancho que puede ocupar el cuadro como máximo. */
+  maxWidthFill: 0.62,
+  /** El cuadro se centra en la pared menos este margen sobre el sofá (fracción de la pared). */
+  sofaGap: 0.06,
 };
 
-/** Grosor del marco y del paspartú, en fracción del lado largo del póster. */
+/**
+ * Escena elegida para una caja de `vw × vh` (imagen "cover" anclada abajo y centrada) y
+ * la altura (px) donde empieza el sofá dentro de esa caja.
+ */
+export function sceneLayout(vw: number, vh: number) {
+  const scene: Scene = vw / Math.max(vh, 1) >= 0.85 ? SCENES.wide : SCENES.portrait;
+  const scale = Math.max(vw / scene.w, vh / scene.h);
+  const apexY = vh - (1 - scene.apex) * scene.h * scale;
+  return { scene, scale, apexY };
+}
+
+/**
+ * Grosor del marco y del paspartú, en fracción del lado largo del póster. Como el marco
+ * rodea al póster, su forma (vertical, cuadrada, apaisada) sigue siempre al formato elegido.
+ */
 export const frameGeometry = (posterW: number, posterH: number) => {
   const long = Math.max(posterW, posterH);
-  return { frame: long * 0.032, mat: long * 0.075 };
+  return { frame: long * 0.024, mat: long * 0.04 };
 };
 
 interface MockupState {
@@ -53,6 +82,15 @@ export const useMockup = create<MockupState>((set) => ({
 const OUT_W = 2160;
 const OUT_H = 2700;
 
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(Error('No se ha podido cargar la imagen de la habitación.'));
+    img.src = src;
+  });
+}
+
 /** Dibuja la escena con el póster enmarcado y la descarga como JPG. */
 export async function downloadMockup(svg: SVGSVGElement, width: number, height: number, title: string, frameKey: FrameKey) {
   const canvas = document.createElement('canvas');
@@ -61,47 +99,32 @@ export async function downloadMockup(svg: SVGSVGElement, width: number, height: 
   const ctx = canvas.getContext('2d');
   if (!ctx) throw Error('Tu navegador no ha podido crear la imagen.');
 
-  // Pared con luz suave desde arriba a la izquierda.
-  const wallH = OUT_H * SCENE.wallRatio;
-  let g = ctx.createLinearGradient(0, 0, 0, wallH);
-  g.addColorStop(0, SCENE.wallTop);
-  g.addColorStop(1, SCENE.wallBottom);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, OUT_W, wallH);
-  const light = ctx.createRadialGradient(OUT_W * 0.3, OUT_H * 0.1, 0, OUT_W * 0.3, OUT_H * 0.1, OUT_W * 0.9);
-  light.addColorStop(0, 'rgba(255,255,255,.45)');
-  light.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = light;
-  ctx.fillRect(0, 0, OUT_W, wallH);
+  // Habitación real de fondo (cover, anclada abajo).
+  const { scene, scale, apexY } = sceneLayout(OUT_W, OUT_H);
+  const img = await loadImage(scene.src);
+  const dw = scene.w * scale;
+  const dh = scene.h * scale;
+  ctx.drawImage(img, (OUT_W - dw) / 2, OUT_H - dh, dw, dh);
+  let g: CanvasGradient;
 
-  // Rodapié y suelo.
-  const base = OUT_H * 0.014;
-  ctx.fillStyle = SCENE.baseboard;
-  ctx.fillRect(0, wallH, OUT_W, base);
-  g = ctx.createLinearGradient(0, wallH + base, 0, OUT_H);
-  g.addColorStop(0, SCENE.floorTop);
-  g.addColorStop(1, SCENE.floorBottom);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, wallH + base, OUT_W, OUT_H - wallH - base);
-
-  // Tamaño del cuadro: cabe en el 62 % del ancho y el 68 % del alto de la pared.
+  // Tamaño del cuadro: cabe en el 62 % del ancho y en el 80 % de la pared.
   const geo = frameGeometry(width, height);
   const totalW = width + 2 * (geo.frame + geo.mat);
   const totalH = height + 2 * (geo.frame + geo.mat);
-  const k = Math.min((OUT_W * 0.62) / totalW, (wallH * 0.72) / totalH);
+  const k = Math.min((OUT_W * SCENE.maxWidthFill) / totalW, (apexY * SCENE.maxWallFill) / totalH);
   const fw = totalW * k;
   const fh = totalH * k;
   const fx = (OUT_W - fw) / 2;
-  const fy = (wallH - fh) * 0.45;
+  const fy = (apexY * (1 - SCENE.sofaGap) - fh) / 2;
   const frame = geo.frame * k;
   const mat = geo.mat * k;
 
-  // Sombra del cuadro sobre la pared.
+  // Sombra suave del cuadro sobre la pared (luz difusa, casi cenital).
   ctx.save();
-  ctx.shadowColor = 'rgba(40,28,15,.38)';
-  ctx.shadowBlur = OUT_W * 0.03;
-  ctx.shadowOffsetX = OUT_W * 0.004;
-  ctx.shadowOffsetY = OUT_W * 0.014;
+  ctx.shadowColor = 'rgba(30,30,40,.22)';
+  ctx.shadowBlur = OUT_W * 0.022;
+  ctx.shadowOffsetX = OUT_W * 0.002;
+  ctx.shadowOffsetY = OUT_W * 0.008;
   ctx.fillStyle = FRAMES[frameKey].dark;
   ctx.fillRect(fx, fy, fw, fh);
   ctx.restore();

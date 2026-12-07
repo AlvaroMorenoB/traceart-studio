@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { AppHeader } from '@/app/AppHeader';
 import { cx } from '@/shared/ui/cx';
 import { ExportSection } from './sections/ExportSection';
+import { SharedDesignBanner } from './SharedDesignBanner';
 import { GpxSection } from './sections/GpxSection';
 import { BackgroundSection } from './sections/BackgroundSection';
 import { DataSection } from './sections/DataSection';
@@ -44,6 +45,7 @@ export function Sidebar({ svgRef, posterWidth, posterHeight, className }: Props)
     >
       {/* En móvil la cabecera va arriba del todo (ver App.tsx). */}
       <AppHeader className="hidden lg:flex sticky top-0 z-10" />
+      <SharedDesignBanner />
 
       {/* El orden de SECTIONS es el orden del panel; la numeración se calcula sola. */}
       {SECTIONS.map(({ Component, open }, i) => (

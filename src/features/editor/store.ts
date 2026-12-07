@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { DEFAULT_RACE, loadRacePoints, type Race } from '@/features/races/catalog';
+import { DEFAULT_RACE, getRace, loadRacePoints, type Race } from '@/features/races/catalog';
 import { getDefaultRoutePoints } from '@/features/route/defaultRoute';
 import { parseGpx } from '@/features/route/parseGpx';
 import { routeCenter, type PrivacyTrim } from '@/features/route/privacy';
@@ -10,6 +10,7 @@ import { useStreetsStore } from '@/features/streets/store';
 import { track } from '@/shared/lib/analytics';
 import { DEFAULT_TEMPLATE_ID, type Template } from '@/features/templates/catalog';
 import { formatCoords, formatDate } from '@/shared/lib/format';
+import { BASE_SETTINGS, type ResolvedDesign } from './snapshot';
 
 interface EditorState {
   route: Route;
@@ -38,6 +39,8 @@ interface EditorState {
   loadTrack: (points: TrackPoint[], fileName: string, title: string | null) => void;
   loadRace: (race: Race) => Promise<void>;
   showNotice: (message: string) => void;
+  /** Aplica un diseño guardado o compartido (ver snapshot.ts). */
+  restoreDesign: (design: ResolvedDesign) => void;
 }
 
 const raceRoute = (race: Race, points: TrackPoint[]): Route => ({
@@ -47,6 +50,9 @@ const raceRoute = (race: Race, points: TrackPoint[]): Route => ({
   race: { id: race.id, km: race.km, kmLabel: race.kmLabel, elevationGain: race.elevationGain },
 });
 const initialPoints = getDefaultRoutePoints();
+/** Textos que identifican la ruta y al corredor: un enlace de solo estilo no los trae. */
+export const ROUTE_TEXT_KEYS = ['title', 'subtitle', 'date', 'coords', 'athleteName', 'bibNumber'] as const;
+const pickTexts = (s: PosterSettings) => Object.fromEntries(ROUTE_TEXT_KEYS.map((k) => [k, s[k]])) as Partial<PosterSettings>;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useEditorStore = create<EditorState>((set) => ({
@@ -127,6 +133,24 @@ export const useEditorStore = create<EditorState>((set) => ({
       if (useEditorStore.getState().loadingRaceId !== race.id) return;
       set({ loadingRaceId: null, error: e instanceof Error ? e.message : String(e) });
     }
+  },
+
+  restoreDesign: (d) => {
+    const race = d.route?.kind === 'race' ? getRace(d.route.raceId) : null;
+    let route: Route | null = null;
+    if (d.route?.kind === 'race' && race) route = raceRoute(race, d.route.points);
+    else if (d.route?.kind === 'track') route = { points: d.route.points, fileName: d.route.fileName };
+    if (route) useStreetsStore.getState().reset();
+    set((s) => ({
+      ...(route ? { route, loadingRaceId: null } : {}),
+      settings: { ...BASE_SETTINGS, ...d.settings },
+      activeTemplateId: d.templateId,
+      finishTime: d.finishTime,
+      privacyTrim: d.privacyTrim,
+      error: '',
+      // Sin recorrido (enlace de solo estilo) se conservan los textos de la ruta actual.
+      ...(route ? {} : { settings: { ...BASE_SETTINGS, ...d.settings, ...pickTexts(s.settings) } }),
+    }));
   },
 
   showNotice: (message) => {

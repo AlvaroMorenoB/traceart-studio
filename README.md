@@ -24,6 +24,27 @@ npm run build:streets  # vuelve a descargar las calles precargadas de las rutas 
 - Coral de marca: `#FF5A47`. Tinta: `#0B0D10`.
 - Cada póster lleva en el pie la firma "Hecho con Karta" (`showBranding` en `PosterSettings`; capa `BrandLayer`).
 
+## Guardado, deshacer y enlaces
+
+- **Guardado automático:** el diseño (ajustes, plantilla, tiempo y recorrido) se guarda en el navegador (`localStorage`) y se recupera al volver (`src/features/editor/persistence.ts`).
+- **Deshacer / rehacer:** ⌘Z / ⌘⇧Z (Ctrl+Z / Ctrl+Y) o los botones de la cabecera. Los cambios seguidos se agrupan en un paso (`history.ts`).
+- **Enlace para compartir** (`#d=…`): con una carrera precargada lleva el diseño completo; con una ruta propia solo el estilo, nunca el recorrido ni los textos personales. Si quien lo abre tenía un diseño, se guarda una copia y puede recuperarlo.
+- **En la pared:** la vista previa puede mostrar el póster enmarcado (negro, roble o blanco) y descargarlo como JPG 4:5 para redes (`src/features/mockup/`).
+
+## Importar desde Strava (opcional)
+
+1. Crea una app en <https://www.strava.com/settings/api>. En *Authorization Callback Domain* pon el dominio de la web (o `localhost` para desarrollo).
+2. Copia `.env.example` a `.env.local` y rellena `VITE_STRAVA_CLIENT_ID` y `STRAVA_CLIENT_SECRET`. En producción, pon las mismas variables en el hosting.
+3. La clave secreta solo la usa la función `api/strava/token.ts` (formato de funciones de Vercel; en desarrollo la sirve Vite). El navegador recibe un token de acceso que vive en la pestaña (`sessionStorage`) y caduca a las 6 h.
+
+Sin `VITE_STRAVA_CLIENT_ID` el botón no aparece. Las apps nuevas de Strava solo admiten **un atleta** hasta que Strava las revisa: hay que pedir la ampliación en su formulario antes de abrirlo al público, y seguir su guía de marca (botón "Connect with Strava" oficial y logo "Powered by Strava").
+
+## Añadir una carrera
+
+1. Añade su mapa oficial a `RACES` en `scripts/build-race-routes.mjs`: un Google My Maps (`mid` + nombre de la línea) o un GPX/KML oficial guardado en `scripts/race-sources/` (`file`).
+2. `npm run build:races -- <id>` y añade el id a `PRESETS` en `scripts/build-preset-streets.mjs`; después `npm run build:streets -- <id>`.
+3. Añade la carrera a `src/features/races/catalog.ts` con el desnivel que imprime el script.
+
 ## Datos y licencias
 
 - **Calles:** datos de OpenStreetMap (licencia ODbL). La atribución "© OpenStreetMap contributors" es obligatoria: aparece en el póster cuando usa calles reales (`AttributionLayer`) y en el panel de Mapa.

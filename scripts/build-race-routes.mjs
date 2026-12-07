@@ -4,7 +4,8 @@
  * que publica cada organización (Google My Maps → KML).
  *
  * Para cada carrera:
- *   1. descarga el KML del mapa oficial y toma la línea del recorrido;
+ *   1. descarga el KML del mapa oficial (o lee un GPX/KML oficial guardado en
+ *      scripts/race-sources/, p. ej. el GPX que la organización publica en Strava) y toma la línea del recorrido;
  *   2. la remuestrea a un punto cada RESAMPLE_M metros (los mapas dibujados a mano
  *      tienen pocos vértices y el suavizado del póster trabaja por puntos);
  *   3. añade la altitud con el modelo digital del terreno Copernicus DEM (API de Open-Meteo);
@@ -12,19 +13,28 @@
  *
  * Uso:  npm run build:races   (y después  npm run build:streets  para las calles)
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Mapa oficial de cada carrera y nombre de la línea del recorrido dentro del KML. */
+/**
+ * Mapa oficial de cada carrera y nombre de la línea del recorrido dentro del KML.
+ * Con `file` (ruta relativa a scripts/race-sources/) se usa un GPX o KML local en vez de Google My Maps.
+ */
 export const RACES = [
   { id: 'valencia-marathon', mid: '1qUeKqQPfof79_pThXQS1L_hZRqMFLNQ', line: 'RACE LINE 42K' },
   { id: 'valencia-half', mid: '1CKuKRox6sCCCTBUAe8vb6H0xZ1IfqK0', line: 'RECORRIDO 21K 2026' },
   { id: 'behobia', mid: '1OjL6xpTU37-5sKQGsRz--zyczl_2_gI', line: '' },
   { id: 'san-silvestre-vallecana', mid: '1u0o01wS8evVtiMX2ibAqLQPekoNCJqo', line: 'Recorrido Popular' },
+  // Ejemplo con archivo local (el GPX oficial se descarga en zurichmaratobarcelona.es → Recorrido):
+  // { id: 'barcelona-marathon', file: 'barcelona-marathon.gpx', line: '' },
 ];
+
+// Solo las carreras indicadas por línea de comandos (p. ej. `npm run build:races -- barcelona-marathon`).
+const only = process.argv.slice(2);
+if (only.length) RACES.splice(0, RACES.length, ...RACES.filter((r) => only.includes(r.id)));
 
 const RESAMPLE_M = 10;
 /** Cada cuántos metros se consulta la altitud (el resto se interpola). */
@@ -55,6 +65,15 @@ function kmlLines(kml) {
     lines.push({ name, points });
   }
   return lines;
+}
+
+/** Track de un GPX (trkpt o rtept) como una sola línea. */
+function gpxLines(gpx) {
+  const points = [...gpx.matchAll(/<(?:trkpt|rtept)\b[^>]*>/g)].map(([tag]) => ({
+    lat: Number(tag.match(/lat="([^"]+)"/)[1]),
+    lon: Number(tag.match(/lon="([^"]+)"/)[1]),
+  }));
+  return points.length ? [{ name: '', points }] : [];
 }
 
 /** Puntos equiespaciados cada `step` metros a lo largo de la línea. */
@@ -162,9 +181,15 @@ function encodeDelta(points) {
 
 for (const race of RACES) {
   console.log(`Carrera ${race.id}`);
-  const res = await fetch(`https://www.google.com/maps/d/kml?mid=${race.mid}&forcekml=1`);
-  if (!res.ok) throw Error(`KML HTTP ${res.status}`);
-  const lines = kmlLines(await res.text());
+  let lines;
+  if (race.file) {
+    const text = await readFile(resolve(ROOT, 'scripts/race-sources', race.file), 'utf8');
+    lines = race.file.toLowerCase().endsWith('.gpx') ? gpxLines(text) : kmlLines(text);
+  } else {
+    const res = await fetch(`https://www.google.com/maps/d/kml?mid=${race.mid}&forcekml=1`);
+    if (!res.ok) throw Error(`KML HTTP ${res.status}`);
+    lines = kmlLines(await res.text());
+  }
   const line = lines.find((l) => l.name === race.line) ?? (race.line ? null : lines[0]);
   if (!line) throw Error(`No se encuentra la línea "${race.line}" (hay: ${lines.map((l) => l.name).join(', ')})`);
 

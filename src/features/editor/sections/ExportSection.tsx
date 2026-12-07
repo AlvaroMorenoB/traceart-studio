@@ -6,6 +6,8 @@ import { track } from '@/shared/lib/analytics';
 import { Field, Section } from '@/shared/ui/controls';
 import { cx } from '@/shared/ui/cx';
 import { Icon } from '@/shared/ui/icons';
+import { downloadMockup, useMockup } from '@/features/mockup/mockup';
+import { buildShareLink } from '../persistence';
 import { useEditorStore } from '../store';
 import type { SectionProps } from './types';
 
@@ -26,23 +28,29 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
   const { loading: mapLoading } = useMapStatus();
 
   const [size, setSize] = useState<ExportSizeKey>('print');
-  const [busy, setBusy] = useState<'png' | 'svg' | null>(null);
+  const [busy, setBusy] = useState<'png' | 'svg' | 'wall' | null>(null);
+  const isRace = useEditorStore((s) => !!s.route.race);
+  const frame = useMockup((m) => m.frame);
 
   const scale = exportScale(width, height, size);
   const outW = Math.round(width * scale);
   const outH = Math.round(height * scale);
 
-  const run = async (kind: 'png' | 'svg') => {
+  const run = async (kind: 'png' | 'svg' | 'wall') => {
     const svg = svgRef.current;
     if (!svg || busy) return;
     setBusy(kind);
     try {
       const file =
-        kind === 'png' ? await downloadPng(svg, width, height, title, size) : await downloadSvg(svg, width, height, title);
+        kind === 'png'
+          ? await downloadPng(svg, width, height, title, size)
+          : kind === 'svg'
+            ? await downloadSvg(svg, width, height, title)
+            : await downloadMockup(svg, width, height, title, frame);
       const { activeTemplateId, route } = useEditorStore.getState();
       track('descarga', {
-        formato: kind,
-        medida: kind === 'png' ? size : 'vectorial',
+        formato: kind === 'wall' ? 'mockup' : kind,
+        medida: kind === 'png' ? size : kind === 'svg' ? 'vectorial' : `marco-${frame}`,
         plantilla: activeTemplateId ?? 'personalizada',
         ruta: route.race?.id ?? 'gpx-propio',
       });
@@ -110,8 +118,53 @@ export function ExportSection({ index, svgRef, width, height }: Props) {
         <Icon name="layers" />
         {busy === 'svg' ? 'Preparando SVG…' : 'Descargar SVG vectorial (cualquier tamaño)'}
       </button>
+      <button
+        type="button"
+        onClick={() => run('wall')}
+        disabled={mapLoading}
+        className={cx(
+          'w-full flex items-center justify-center gap-2 py-2.5 text-sm rounded-md bg-neutral-800 transition',
+          mapLoading ? 'opacity-40 cursor-not-allowed' : 'hover:bg-neutral-700 cursor-pointer',
+        )}
+      >
+        <Icon name="frame" />
+        {busy === 'wall' ? 'Preparando imagen…' : 'Descargar imagen en la pared (redes)'}
+      </button>
+      <ShareButton isRace={isRace} onDone={showNotice} />
       <div className="text-[11px] text-neutral-500">Procesado 100% privado en tu navegador</div>
       {notice && <div className="text-xs text-emerald-400 font-medium">{notice}</div>}
     </Section>
+  );
+}
+
+/** Copia un enlace con el diseño. Con una ruta propia solo comparte el estilo, nunca el recorrido. */
+function ShareButton({ isRace, onDone }: { isRace: boolean; onDone: (msg: string) => void }) {
+  const share = async () => {
+    const { url, withRoute } = buildShareLink();
+    track('enlace-creado', { tipo: withRoute ? 'carrera' : 'solo-estilo' });
+    try {
+      await navigator.clipboard.writeText(url);
+      onDone(withRoute ? 'Enlace copiado: quien lo abra verá tu póster tal cual.' : 'Enlace copiado con el estilo de tu póster (sin tu ruta).');
+    } catch {
+      // Sin portapapeles (p. ej. sin permiso): se muestra para copiarlo a mano.
+      window.prompt('Copia este enlace:', url);
+    }
+  };
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={share}
+        className="w-full flex items-center justify-center gap-2 py-2.5 text-sm rounded-md bg-neutral-800 hover:bg-neutral-700 transition cursor-pointer"
+      >
+        <Icon name="link" />
+        {isRace ? 'Copiar enlace del diseño' : 'Copiar enlace del estilo'}
+      </button>
+      {!isRace && (
+        <p className="text-[11px] text-neutral-500 mt-1.5">
+          Tu ruta no viaja en el enlace: así nunca compartes por dónde corres. Quien lo abra verá tu estilo con su propio recorrido.
+        </p>
+      )}
+    </div>
   );
 }
